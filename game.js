@@ -89,7 +89,9 @@ const envMap=(()=>{const mk=(side)=>{const c=document.createElement('canvas');c.
     return c;};
   const t=new THREE.CubeTexture(['px','nx','py','ny','pz','nz'].map(mk));t.needsUpdate=true;return t;})();
 // ---- окружение для отражений и бликов (PMREM из нарисованной панорамы: небо, солнце, город на горизонте)
-const envHDR=(()=>{const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');
+// iPhone может сбросить графику посреди игры: three.js поднимает её сам, а это восстанавливает то, что он не умеет
+const GLBACK=[];
+const mkEnvHDR=()=>{const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');
   let gr=x.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#2f7fd6');gr.addColorStop(.6,'#8cc4f2');gr.addColorStop(1,'#e4eef5');x.fillStyle=gr;x.fillRect(0,0,1024,256);
   for(let i=0;i<14;i++){const X=Math.random()*1024,Y=60+Math.random()*130,w=80+Math.random()*160;x.fillStyle='rgba(255,255,255,.55)';x.beginPath();x.ellipse(X,Y,w,w*.22,0,0,7);x.fill();}
   const sx=300,sy=70;let sg=x.createRadialGradient(sx,sy,0,sx,sy,90);sg.addColorStop(0,'#ffffff');sg.addColorStop(.12,'#fff6dc');sg.addColorStop(1,'rgba(255,240,200,0)');x.fillStyle=sg;x.fillRect(sx-90,sy-90,180,180);
@@ -97,7 +99,8 @@ const envHDR=(()=>{const c=document.createElement('canvas');c.width=1024;c.heigh
     x.fillStyle='rgba(255,255,230,.35)';for(let r=256-h+5;r<250;r+=9)for(let k=X+4;k<X+w-4;k+=8)if(Math.random()<.5)x.fillRect(k,r,4,5);X+=w+2;}
   gr=x.createLinearGradient(0,256,0,512);gr.addColorStop(0,'#5a5d62');gr.addColorStop(1,'#2c2e31');x.fillStyle=gr;x.fillRect(0,256,1024,256);
   const t=new THREE.CanvasTexture(c);t.mapping=THREE.EquirectangularReflectionMapping;t.encoding=THREE.sRGBEncoding;
-  try{const pm=new THREE.PMREMGenerator(renderer);const rt=pm.fromEquirectangular(t);pm.dispose();return rt.texture;}catch(e){return null;}})();
+  try{const pm=new THREE.PMREMGenerator(renderer);const rt=pm.fromEquirectangular(t);pm.dispose();return rt.texture;}catch(e){return null;}};
+const envHDR=mkEnvHDR();
 if(envHDR)scene.environment=envHDR;
 let fitW=0,fitH=0;function fitView(){const w=Math.max(1,innerWidth||document.documentElement.clientWidth),h=Math.max(1,innerHeight||document.documentElement.clientHeight);if(w===fitW&&h===fitH)return;fitW=w;fitH=h;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
 document.addEventListener('gesturestart',e=>e.preventDefault());let lastTE=0;document.addEventListener('touchend',e=>{const t=Date.now();if(t-lastTE<300&&!e.target.closest('button,.tb,input'))e.preventDefault();lastTE=t;},{passive:false});
@@ -276,7 +279,9 @@ const winT=STYLES[0];
 let mapBase=null;const footprints=[];
 // ===== реалистичное окружение: фото-материалы (Poly Haven, CC0) и модели (см. «Авторы») =====
 const RT=(()=>{const D=window.BLMAT||{},IM={};
-  const img=(n,k)=>{const q=n+k;if(IM[q])return IM[q];const im=new Image(),r=IM[q]={im,L:[]};im.onload=()=>{const b=r.b=new THREE.Texture(im);b.wrapS=b.wrapT=THREE.RepeatWrapping;b.anisotropy=isTouch?4:ANI;b.needsUpdate=true;renderer.initTexture(b);for(const t of r.L)share(b,t);};im.src=D[n][k];return r;};
+  const img=(n,k)=>{const q=n+k;if(IM[q])return IM[q];const im=new Image(),r=IM[q]={im,L:[]};im.onload=()=>{const b=r.b=new THREE.Texture(im);b.wrapS=b.wrapT=THREE.RepeatWrapping;b.anisotropy=isTouch?4:ANI;up(r);};im.src=D[n][k];return r;};
+  const up=r=>{r.b.needsUpdate=true;renderer.initTexture(r.b);for(const t of r.L)share(r.b,t);};
+  GLBACK.push(()=>{for(const q in IM)if(IM[q].b)up(IM[q]);if(envHDR){const e=mkEnvHDR();if(e){const p=renderer.properties.get(e),q=renderer.properties.get(envHDR);q.__webglInit=true;q.__webglTexture=p.__webglTexture;q.__maxMipLevel=p.__maxMipLevel;}}});
   const share=(b,t)=>{const p=renderer.properties.get(b),q=renderer.properties.get(t);q.__webglInit=true;q.__webglTexture=p.__webglTexture;q.__maxMipLevel=p.__maxMipLevel;t.image=b.image;};
   return (n,rx,ry,k)=>{const r=img(n,k||'d'),t=new THREE.Texture(r.im);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx||1,ry||rx||1);t.anisotropy=isTouch?4:ANI;r.L.push(t);if(r.b)share(r.b,t);return t;};})();
 // материал с настоящей текстурой; rx,ry — повторы на единицу uv; far — крупные пятна, чтобы не было видно плитки
@@ -699,7 +704,10 @@ function benchPress(V,x,y,z){const dk=C3('#24262c'),mt=C3('#b9bec4'),rd=C3('#b32
 // --- карта
 let MC=null;function map(){const c=document.createElement('canvas');c.width=2500;c.height=1200;const x=c.getContext('2d');x.fillStyle='#2f9bd6';x.fillRect(0,0,2500,1200);const im=new Image();im.onload=()=>{const O=600;x.save();x.beginPath();x.rect(O+500,0,1000,1200);x.clip();x.drawImage(im,O+350,0);x.restore();mapHills(x);mapPlaces(x);
     x.fillStyle='#9c6b43';x.fillRect(O+PX0,O+PZ-PW,PX1-PX0,PW*2);x.strokeStyle='#ffd166';x.lineWidth=3;x.beginPath();x.arc(O+500,O+PZ,8,0,7);x.stroke();x.fillStyle='#b7b3aa';x.fillRect(O+SKX-25,O+SKZ-15,50,30);x.fillStyle='#8d8a84';x.beginPath();x.arc(O+SKX-12,O+SKZ,9,0,7);x.fill();x.fillStyle='#2f8fc4';x.fillRect(O+gym.x-12,O+gym.z-8,24,16);
-    x.font='bold 18px sans-serif';x.textAlign='center';x.lineWidth=4;x.strokeStyle='#0008';for(const [t,a,b] of [['Венис-Бич',760,-250],['Пирс Санта-Моника',640,-440],['Скейтпарк',770,-212],['Качалка',800,-22],['Каналы',1210,380],['Виндворд',1130,-222],['Эббот-Кинни',1390,-300],['Порт',1447,240],['Лес и холмы',1650,-30],['Старый парк',1108,-432]]){x.strokeText(t,O+a,O+b);x.fillStyle='#fff';x.fillText(t,O+a,O+b);}};im.src=D.map;mapBase=c;}
+    x.font='bold 18px sans-serif';x.textAlign='center';x.lineWidth=4;x.strokeStyle='#0008';for(const [t,a,b] of [['Венис-Бич',760,-250],['Пирс Санта-Моника',640,-440],['Скейтпарк',770,-212],['Качалка',800,-22],['Каналы',1210,380],['Виндворд',1130,-222],['Эббот-Кинни',1390,-300],['Порт',1447,240],['Лес и холмы',1650,-30],['Старый парк',1108,-432]]){x.strokeText(t,O+a,O+b);x.fillStyle='#fff';x.fillText(t,O+a,O+b);}};im.src=D.map;mapBase=c;if(!MC){MC=1;GLBACK.push(map);
+  const chk=()=>{if(document.hidden)return;try{if(!mapBase.getContext('2d').getImageData(1,1,1,1).data[3])map();}catch(e){}};
+  document.addEventListener('visibilitychange',chk);addEventListener('pageshow',chk);}}
+renderer.domElement.addEventListener('webglcontextrestored',()=>{for(const f of GLBACK)try{f();}catch(e){console.error(e);}try{for(const k in FOL.K)FOL.K[k].shot.r();}catch(e){console.error(e);}});
 // --- видимость: дальние кварталы прячем
 function upd(){const cx=camera.position.x,cz=camera.position.z;tT-=dt;if(tT<=0){tT=.25;const near=cx<2200;G.visible=near;
     if(near)for(const t of TL){const d=Math.hypot(Math.max(0,Math.abs(t.x-cx)-TS/2),Math.max(0,Math.abs(t.z-cz)-TS/2));t.g.visible=d<345;t.g2.visible=d<(isTouch?95:150);}}
