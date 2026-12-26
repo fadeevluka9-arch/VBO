@@ -4115,7 +4115,7 @@ function update(){now+=dt;
   for(const c of cars)if(c.bT!==now&&c.y!=null&&c.ai!=='player'&&d2(c.g.position,WP)<200&&((c.air||0)>0||Math.abs(c.vy||0)>0.03||Math.abs(c.wpv||0)>0.03||Math.abs(c.wr||0)>0.03||c.tipT>0))carBody(c,dt,0,false);
   updGps();
   sun.position.set(ppos.x+50,100,ppos.z+35);sun.target.position.copy(ppos);skyDome.position.set(camera.position.x,0,camera.position.z);
-  updCamera();
+  updCamera();SEC.bagPhys();
   hudTick-=dt;if(hudTick<=0){hudTick=0.1;updHud();drawMap(mini,180,WP.x,WP.z,0.75);}}
 // ===== живой город: компании, лавочки, собаки, продавцы, музыкант, голуби, листья, пар из люков =====
 const CITY=(()=>{const V=(x,y,z)=>new V3(x,y,z),NS=isTouch?6:9,BEN=[],SPOTS=[];let spotT=0,ready=false;
@@ -6684,8 +6684,44 @@ function alarm(I,t){const S=I.sec;if(S.al)return;S.al=now;S.sus=0;I.alarmM.mater
 function reset(I){SMOKE.reset(I);const S=I.sec;S.al=S.card=S.grille=S.v=S.vs=S.sus=S.loop=S.drill=S.plan=S.forced=0;S.left=0;S.dr=null;if(S.drM){scene.remove(S.drM);S.drM=null;}for(const L of S.loot){L.n=L.n0;for(const m of L.ms)m.visible=true;}S.cardM.visible=true;I.pcBroken=false;I.alarmOff=false;I.pcM.material.color.set('#fff');I.pcObj.rotation.z=0;I.alarmM.material.color.set('#550000');for(const c of S.cams){c.m.userData.broken=false;c.m.rotation.z=0;}for(const p of S.guards)removePerson(p);S.guards=[];I.hot=0;}
 // ---------- сумка с добычей
 const CAP=60,LT={cash:{v:[600,900],w:4,t:.5,n:'пачка денег'},gold:{v:[1600,2100],w:10,t:.9,n:'слитки золота'},gems:{v:[1100,1700],w:2,t:.7,n:'украшения'},paint:{v:[2200,3600],w:8,t:1.1,n:'картина'},star:{v:[9000,9000],w:3,t:2.2,n:'алмаз «Звезда Венис-Бич»'},box:{v:[500,3200],w:3,t:2.6,n:'ячейка'}};
-function bagOn(){if(bagM)return;const g=new THREE.Group(),m=new THREE.MeshLambertMaterial({color:'#2f3438'}),s=new THREE.MeshLambertMaterial({color:'#8a6a3a'});const a=new THREE.Mesh(new THREE.CylinderGeometry(.17,.17,.5,18).rotateZ(Math.PI/2),m);g.add(a);for(const x of [-.25,.25]){const e=new THREE.Mesh(new THREE.SphereGeometry(.17,14,10).scale(.35,1,1),m);e.position.x=x;g.add(e);}for(const x of [-.13,.13]){const r=new THREE.Mesh(new THREE.TorusGeometry(.174,.014,6,26).rotateY(Math.PI/2),s);r.position.x=x;g.add(r);}g.traverse(o=>{o.castShadow=true;});g.position.set(0,.12,-.27);g.rotation.z=.25;player.g.userData.torso.add(g);bagM=g;}
-function bagOff(){bag=null;if(bagM){bagM.parent&&bagM.parent.remove(bagM);bagM=null;}}
+// сумка висит за спиной на ленте через плечо: два конца сумки качаются по физике, лента облегает тело
+let BP=null;
+function bagOn(){if(bagM)return;const {mg,ell,tube}=CITY.kit,bx=(w,h,d,x,y,z)=>new THREE.BoxGeometry(w,h,d).translate(x,y,z),D='#2b3035',K='#14171a',Y='#c79a4b',S='#aeb4ba',cy=(r,h,x)=>new THREE.CylinderGeometry(r,r,h,22).rotateZ(Math.PI/2).translate(x,0,0);
+ const L=[[cy(.16,.46,0),D]];for(const s of [-1,1]){L.push([ell(.05,.16,.16,s*.23,0,0,14,16),K],[cy(.1635,.035,s*.125),Y],[tube([s*.25,.06,-.03],[s*.25,.06,.03],.012,.012,6),S]);
+  const q=[];for(let k=0;k<=8;k++){const a=k/8*Math.PI;q.push([-Math.cos(a)*.125,.1+Math.sin(a)*.12,-s*(.075+Math.sin(a)*.035)]);}for(let k=0;k<8;k++)L.push([tube(q[k],q[k+1],.011,.011,6),Y]);}
+ L.push([bx(.4,.008,.014,0,.16,0),S],[bx(.03,.02,.02,.17,.168,0),Y],[bx(.24,.13,.02,0,-.02,-.155),K],[bx(.24,.012,.024,0,.045,-.157),S]);
+ const m=new THREE.Mesh(mg(L),new THREE.MeshLambertMaterial({vertexColors:true}));m.castShadow=true;m.frustumCulled=false;
+ const N=48,sg=new THREE.BufferGeometry(),I=[];sg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*6),3));sg.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(N*6),3));for(let k=0;k<N-1;k++){const a=k*2;I.push(a,a+1,a+2,a+1,a+3,a+2);}sg.setIndex(I);
+ const st=new THREE.Mesh(sg,new THREE.MeshLambertMaterial({color:Y,side:THREE.DoubleSide}));st.castShadow=true;st.frustumCulled=false;bagM=new THREE.Group();bagM.add(m,st);scene.add(bagM);BP=bagM.userData.P={m,st,N,a:null,b:null,pa:new V3(),pb:new V3(),bt:-9,inv:new THREE.Matrix4()};bagShape();bagPhys();}
+function bagOff(){bag=null;BP=null;if(bagM){bagM.parent&&bagM.parent.remove(bagM);bagM.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});bagM=null;}}
+// мерим тело Макса: толщина спереди и сзади на разной высоте, чтобы лента не проваливалась
+function bagShape(){const u=player.g.userData,T=u.torso,v=new V3(),p0=new V3(),p1=new V3(),mm=new THREE.Matrix4(),y0=.8,F=[],R=[];player.g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(T.matrixWorld).invert(),ax=Math.abs(u.armL.position.x);let top=0;for(let k=0;k<18;k++){F.push(.08);R.push(-.08);}
+ player.g.traverse(o=>{if(!o.isSkinnedMesh||!o.visible)return;const A=o.geometry.attributes,mp=o.geometry.morphAttributes.position,n=A.position.count,s=Math.max(1,n/2600|0);for(let i=0;i<n;i+=s){p0.fromBufferAttribute(A.position,i);if(mp)for(let q=0;q<mp.length;q++){const w=o.morphTargetInfluences[q];if(w)p0.addScaledVector(p1.fromBufferAttribute(mp[q],i),w);}v.set(0,0,0);let W=0;for(let q=0;q<4;q++)W+=A.skinWeight.array[i*A.skinWeight.itemSize+q];p0.applyMatrix4(o.bindMatrix);for(let q=0;q<4;q++){const w=A.skinWeight.array[i*A.skinWeight.itemSize+q];if(!w)continue;const b=A.skinIndex.array[i*A.skinIndex.itemSize+q];v.addScaledVector(p1.copy(p0).applyMatrix4(mm.multiplyMatrices(o.skeleton.bones[b].matrixWorld,o.skeleton.boneInverses[b])),w/W);}v.applyMatrix4(inv);const x=Math.abs(v.x);if(x>ax*.8||v.z>.6||v.z<-.6)continue;if(x>ax*.4&&Math.abs(v.z)<.09&&v.y>top&&v.y<u.armL.position.y+.2)top=v.y;const k=Math.floor((v.y-y0)/.05);if(k<0||k>17)continue;if(v.z>F[k])F[k]=v.z;if(v.z<R[k])R[k]=v.z;}});
+ const sm=A=>A.map((q,k)=>{const a=A[Math.max(0,k-1)],b=A[Math.min(17,k+1)];return Math.abs(a)>Math.abs(q)||Math.abs(b)>Math.abs(q)?(a+q*2+b)/4:q;});
+ BP.F=sm(F);BP.R=sm(R);BP.y0=y0;BP.ax=ax;BP.top=top||u.armL.position.y+.08;BP.hy=u.hipY;BP.bt=now;}
+const bagZ=(A,y)=>{const q=clamp((y-BP.y0)/.05-.5,0,16.99),k=q|0;return A[k]+(A[k+1]-A[k])*(q-k);};
+const _b=Array.from({length:8},()=>new V3()),_bm=new THREE.Matrix4();
+function bagPhys(){if(!bagM||!BP)return;const u=player.g.userData,P=BP,show=player.g.visible&&!!player.g.parent&&!player.car;bagM.visible=show;if(!show){P.a=null;return;}if(now-P.bt>4)bagShape();else player.g.updateMatrixWorld(true);
+ const M=u.torso.matrixWorld,inv=P.inv.copy(M).invert(),W2=(x,y,z,o)=>o.set(x,y,z).applyMatrix4(M),fat=bag?.8+.25*Math.min(1,bag.w/CAP):1,r=.165*fat,yt=P.top,yh=P.hy+.13,ym=(yt+yh)/2-.02;
+ const A0=[P.ax*.95,ym+.13],B0=[-P.ax*.95,ym-.1],zA=bagZ(P.R,A0[1])-r,zB=bagZ(P.R,B0[1])-r;
+ if(!P.a||P.a.distanceTo(W2(A0[0],A0[1],zA,_b[0]))>1.6){P.a=W2(A0[0],A0[1],zA,new V3());P.b=W2(B0[0],B0[1],zB,new V3());P.pa.copy(P.a);P.pb.copy(P.b);}
+ const len=Math.hypot(A0[0]-B0[0],A0[1]-B0[1],zA-zB),sa=W2(P.ax*.5,yt,-.05,_b[1]),sb=W2(-P.ax*.95,yh,bagZ(P.R,yh)*.45,_b[2]);
+ const la=Math.hypot(A0[0]-P.ax*.5,A0[1]-yt,zA+.05)*1.04,lb=Math.hypot(B0[0]+P.ax*.95,B0[1]-yh,zB-bagZ(P.R,yh)*.45)*1.12,d=_b[3],l=_b[4],n=3,h=Math.min(dt,.05)/n;
+ const rope=(p,s,L)=>{d.copy(p).sub(s);const q=d.length();if(q>L)p.addScaledVector(d,(L-q)/q);};
+ // тело как овал: конец сумки не входит в спину
+ const body=(p,my)=>{l.copy(p).applyMatrix4(inv);if(l.y>my)l.y+=(my-l.y)*.6;const y=clamp(l.y,.85,1.6),w=P.ax*.95+r*.75,b=Math.abs(bagZ(P.R,y))+r,f=bagZ(P.F,y)+r,zz=l.z<0?b:f,e=Math.hypot(l.x/w,l.z/zz);if(l.z>-.04){l.z=-.04-(l.z>.2?.1:0);}if(e<1&&e>.01){l.x*=1+(1/e-1)*.25;l.z=-b*Math.sqrt(Math.max(.05,1-(l.x/w)*(l.x/w)));}p.copy(l.applyMatrix4(M));};
+ if(h>0)for(let k=0;k<n;k++){for(const [p,o] of [[P.a,P.pa],[P.b,P.pb]]){d.copy(p).sub(o);const m=d.length(),mx=9*h;if(m>mx)d.multiplyScalar(mx/m);o.copy(p);p.addScaledVector(d,Math.exp(-h*4.5));p.y-=9.8*h*h;}
+  for(let i=0;i<4;i++){rope(P.a,sa,la);rope(P.b,sb,lb);d.copy(P.b).sub(P.a);const q=d.length()||1e-4,c=(q-len)/q/2;P.a.addScaledVector(d,c);P.b.addScaledVector(d,-c);body(P.a,A0[1]+.07);body(P.b,B0[1]+.09);}}
+ // сумка: ось по концам, дном от спины
+ const X=_b[5].copy(P.a).sub(P.b).normalize(),Z=_b[6].set(0,0,1).transformDirection(M);Z.addScaledVector(X,-Z.dot(X)).normalize();const Y=_b[7].crossVectors(Z,X);_bm.makeBasis(X,Y,Z);P.m.quaternion.setFromRotationMatrix(_bm);P.m.position.copy(P.a).add(P.b).multiplyScalar(.5);P.m.scale.set(1,fat,fat);
+ // лента: конец сумки, через плечо, по груди и животу, вокруг бока, второй конец
+ const a=P.a.clone().addScaledVector(X,.25-len/2).addScaledVector(Y,.06*fat).applyMatrix4(inv),b=P.b.clone().addScaledVector(X,len/2-.25).addScaledVector(Y,.06*fat).applyMatrix4(inv),C=[a],e=.014,ax=P.ax;
+ C.push(new V3(ax*.62,yt-.035,bagZ(P.R,yt-.08)*.8-e),new V3(ax*.5,yt+e,0));for(let k=0;k<=5;k++){const t=k/5,y=yt-.075+(yh-yt+.075)*t,x=ax*(.45-1.3*t),f=bagZ(P.F,y)+e;C.push(new V3(x,y,f*Math.sqrt(Math.max(.12,1-Math.pow(Math.abs(x)/(ax*1.06),3)))));}
+ C.push(new V3(-ax*1.06-e,yh-.01,0),new V3(-ax*.92,yh,bagZ(P.R,yh)*.75-e),b);
+ const cv=new THREE.CatmullRomCurve3(C,false,'centripetal'),pa=P.st.geometry.attributes.position,na=P.st.geometry.attributes.normal,t=_b[1],o=_b[2],s=_b[3],c=_b[4];
+ for(let k=0;k<P.N;k++){const q=k/(P.N-1);cv.getPoint(q,c);cv.getTangent(q,t);o.set(c.x*.8,Math.max(0,c.y-yt+.05)*6,c.z||.001).normalize();s.crossVectors(t,o).normalize().multiplyScalar(.024);o.crossVectors(s,t).normalize().transformDirection(M);if(k===0||k===P.N-1)s.multiplyScalar(.6);
+  for(const g of [0,1]){l.copy(c).addScaledVector(s,g?1:-1);const i=k*2+g;l.applyMatrix4(M);pa.setXYZ(i,l.x,l.y,l.z);na.setXYZ(i,o.x,o.y,o.z);cv.getPoint(q,c);}}
+ pa.needsUpdate=na.needsUpdate=true;}
 const slow=()=>bag?1-.42*Math.min(1,bag.w/CAP):1;
 function tell(t,p,d){robTell(t,p);tellT=now+(d||.4);}
 function take(I,L){const T=LT[L.kind];if(bag&&bag.w+T.w>CAP){if(now>(I.fullT||0)){I.fullT=now+3;toast('Сумка полная! Больше не унести');}return;}if(!bag){bag={v:0,w:0,id:I.id};bagOn();}const v=Math.round(rnd(T.v[0],T.v[1])/50)*50;bag.v+=v;bag.w+=T.w;bag.id=I.id;L.n--;L.ms[L.n].visible=false;sfx.cash();toast(`${L.kind==='star'&&CFG[I.id].t==='museum'?'Золотая корона':T.n}: +$${v}`);bagM.scale.setScalar(.75+.45*bag.w/CAP);I.sec.hp=1;}
@@ -6743,7 +6779,7 @@ function camClamp(cp,I){const S=I.sec,lz=ppos.z-S.oz;cp.x=clamp(cp.x,S.ox-10.75,
 const nearB=()=>{if(player.inside||player.car||!OW())return null;for(const I of ALL){const S=I.sec;if(Math.abs(ppos.x-S.ox+9.6)<1.6&&ppos.z<S.oz-26.9&&ppos.z>S.oz-29.4)return I;}return null;};
 const outPrompt=()=>{const I=nearB();return I?(I.sec.card||I.sec.al&&I.sec.forced?'':'Чёрный ход закрыт. Нужна карта доступа'):null;};
 function out(){const I=nearB(),F1=holdF();if(I&&F1&&!f0&&!I.sec.card&&!FOLK.prompt()){beep(300,.15,'square',.05);toast('Нужна карта доступа');}if(!player.inside)f0=F1;}
-return {is,build,upd,act,prompt,out,outPrompt,updDrill,clerkCard,camClamp,slow,alarm,reset,ALL,get bag(){return bag;},set bag(v){bag=v;},bagOff,openDial,dialHit,get dial(){return dial;}};})();
+return {is,build,upd,act,prompt,out,outPrompt,updDrill,clerkCard,camClamp,slow,alarm,reset,ALL,get bag(){return bag;},set bag(v){bag=v;},bagOn,bagPhys,get bagM(){return bagM;},bagOff,openDial,dialHit,get dial(){return dial;}};})();
 
 // ===== перекур: охранники по очереди выходят покурить за здание. Со спины и без свидетелей их можно тихо вырубить =====
 const SMOKE=(()=>{const NAP=420,SPOTS=[7,2.5,-2],DX=-9.6,TURN=[-Math.PI/2,-1.9,-2.3],B=new Map();let back=null,tT=0,told=0;
@@ -7028,5 +7064,5 @@ async function boot(){const t0=performance.now();const LD=7000;let ai=rint(0,ADS
   {const left=LD-(performance.now()-t0);if(left>0)await new Promise(r=>setTimeout(r,left));}clearInterval(adI);clearInterval(barI);$('ldBar').style.width='100%';
   window.LDOK=1;setTimeout(()=>{try{GAME_STORE.setItem('gd-crash45',LITE?1:0);}catch(e){}},8000);$('load').classList.add('hide');$('menu').classList.remove('hide');$('bCont').classList.toggle('hide',!loadData());state='menu';admShow();requestAnimationFrame(loop);}
 if(window.THREE)boot().catch(e=>{window.ldErr&&ldErr(e);});
-window.INTB=INT;window.__metro=METRO;window.__folk=FOLK;window.__fun=FUN;window.__fit=FIT;window.__tun=TUN;window.__biz=BIZ;window.__barb=BARB;window.__park=PARKF;window.__craft=CRAFT;window.__house=HOUSE;window.__LAX=LAX;window.__solid=solid;window.__foot=footY;window.__pet=PET;window.__deal=DEAL;window.__sec=SEC;window.__INT=INT;window.__gags=GAGS;window.__deal=DEAL;window.__OW=OW;window.__poz=POZ;window.__mia=MIA;window.__kat=KAT;window.__snk=SNK;window.__game={HF,CITY,CRAFT,ADM,groundY,RAMPS,surfY,get RB(){return RB},get rbT(){return rbT},get cutA(){return cut.active},get inside(){return player.inside},get heli(){return heli},roadblocks,zoneR,player,W,people,cars,save,startGame,STORY,get mission(){return mission},cut,setDt:v=>dt=v,update,tickOnce:()=>{update();renderer.render(scene,camera);},get state(){return state},get target(){return target},INT,goInside,goOutside,interact,route,get gpsPts(){return gpsPts},joy,tbtn,tilt,voBuf,damage,clearWanted,enterCar,exitCar,carMenu,DMODES,get skidN(){return skidN},camera,scene,SIDE,startSide,sideAvail,finishEnter,covers:()=>covers};
+window.INTB=INT;window.__metro=METRO;window.__folk=FOLK;window.__fun=FUN;window.__fit=FIT;window.__tun=TUN;window.__biz=BIZ;window.__barb=BARB;window.__park=PARKF;window.__craft=CRAFT;window.__house=HOUSE;window.__LAX=LAX;window.__solid=solid;window.__foot=footY;window.__pet=PET;window.__deal=DEAL;window.__sec=SEC;window.__INT=INT;window.__gags=GAGS;window.__deal=DEAL;window.__OW=OW;window.__poz=POZ;window.__mia=MIA;window.__kat=KAT;window.__snk=SNK;window.__game={SEC,HF,CITY,CRAFT,ADM,groundY,RAMPS,surfY,get RB(){return RB},get rbT(){return rbT},get cutA(){return cut.active},get inside(){return player.inside},get heli(){return heli},roadblocks,zoneR,player,W,people,cars,save,startGame,STORY,get mission(){return mission},cut,setDt:v=>dt=v,update,tickOnce:()=>{update();renderer.render(scene,camera);},get state(){return state},get target(){return target},INT,goInside,goOutside,interact,route,get gpsPts(){return gpsPts},joy,tbtn,tilt,voBuf,damage,clearWanted,enterCar,exitCar,carMenu,DMODES,get skidN(){return skidN},camera,scene,SIDE,startSide,sideAvail,finishEnter,covers:()=>covers};
 }
