@@ -41,5 +41,5 @@
   const worker = async () => { while (next < files.length) await load(next++); };
   await Promise.all([worker(), worker(), worker()]);
   await script('three.js?v=eb854986');
-  await script('game.js?v=98b2b908');
+  await script('game.js?v=a80482fa');
 })().catch(e => window.ldErr(e));
