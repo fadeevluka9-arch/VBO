@@ -1963,7 +1963,7 @@ function utter(who,text){if(!voiceOn||!window.speechSynthesis)return null;try{sp
 function vh(s){let h=5381;for(const ch of s)h=((h*33)^ch.codePointAt(0))>>>0;return h.toString(36);}
 const voBuf={};let voSrc=null;
 function loadVo(who,text){const k=vh(who+'|'+text);if(voBuf[k]&&voBuf[k].then)return voBuf[k];if(voBuf[k]!==undefined)return Promise.resolve(voBuf[k]);
-  const pr=(window.VOD&&VOD[k]?Promise.resolve(Uint8Array.from(atob(VOD[k]),c=>c.charCodeAt(0)).buffer):fetch('vo/'+k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();})).then(ab=>{audio();if(!AC)throw 0;return new Promise((res,rej)=>AC.decodeAudioData(ab,res,rej));}).then(b=>voBuf[k]=b,()=>voBuf[k]=false);
+  const pr=(window.VOD&&VOD[k]?Promise.resolve(Uint8Array.from(atob(VOD[k]),c=>c.charCodeAt(0)).buffer):GAME_VO(k)).then(ab=>{audio();if(!AC)throw 0;return new Promise((res,rej)=>AC.decodeAudioData(ab,res,rej));}).then(b=>voBuf[k]=b,()=>{voBuf[k]=undefined;return false;});
   voBuf[k]=pr;return pr;}
 function voReady(who,text){const b=voBuf[vh(who+'|'+text)];return b&&!b.then?b:null;}
 function stopVo(){if(voSrc){try{voSrc.onended=null;voSrc.stop();}catch(e){}voSrc=null;}}
@@ -5172,7 +5172,7 @@ function act(){if(!okP())return false;const s=near();if(!s)return false;if(W.lev
 // переодевается за тёмным экраном. Экран светлеет всегда: и при ошибке, и если вышли раньше
 const dark=f=>{fade(1);setTimeout(()=>{try{f();}catch(e){console.error(e);if(T)FUN.quit();toast('Не получилось переодеться, попробуй ещё раз');}finally{fade(0);}},380);};
 // на сайте страница из кэша может не знать про файл с телом: догружаем его сами
-let asked=0;function need(){if(window.BLBOD&&window.BLBOD.dv)return true;if(!asked&&/^http/.test(location.protocol)){asked=1;fetch('data/blbod.json',{cache:'reload'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&d.dv)window.BLBOD=d;asked=0;}).catch(()=>{asked=0;});}return false;}
+let asked=0;function need(){if(window.BLBOD&&window.BLBOD.dv)return true;if(!asked&&/^http/.test(location.protocol)){asked=1;GAME_LATE('BLBOD').then(d=>{if(d&&d.dv)window.BLBOD=d;asked=0;}).catch(()=>{asked=0;});}return false;}
 const lab=()=>{L.forEach((p,i)=>p.d&&p.d.classList.toggle('on',i===ps));};
 function pick(i){ps=(i+L.length)%L.length;lab();beep(560+ps*40,.06,'sine',.05);}
 function view(){vw=1-vw;y0=player.yaw;p0=player.pitch;T.cut=1;}
