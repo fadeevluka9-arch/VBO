@@ -2335,7 +2335,11 @@ function updNades(){for(let i=NADES.length-1;i>=0;i--){const n=NADES[i],P=n.m.po
   if(n.by===false&&n.t%0.3<dt)n.m.visible=!n.m.visible;if(n.t>(n.fuse||1.7)){scene.remove(n.m);NADES.splice(i,1);explode(P.x,P.y,P.z,n.by===false?5.5:7,n.by!==false);}}
   for(const p of people){const S=p.shove;if(!S)continue;S.t-=dt;p.g.position.x+=S.vx*dt;p.g.position.z+=S.vz*dt;S.vx*=0.9;S.vz*=0.9;pushOut(p.g.position,0.4);if(S.t<=0)p.shove=null;}}
 let raid=null,raidT=150;
-function updRaid(){if(!raid){if(!OW()||mission||player.inside||cut.active||busyRespawn||ADM.noCops||now<raidT||RB)return;
+// Жаба мёртв: Вороны больше не мстят
+function endRaids(){if(!raid)return;raid.crew.filter(e=>!e.ko&&people.includes(e)).forEach(removePerson);
+  if(!raid.out&&cars.includes(raid.c)&&player.car!==raid.c)removeCar(raid.c);raid=null;}
+function updRaid(){if(save.side&&save.side.cabin){endRaids();return;}
+  if(!raid){if(!OW()||mission||player.inside||cut.active||busyRespawn||ADM.noCops||now<raidT||RB)return;
     const pts=[];for(const i of LAX.live){const {x,z}=LAX.cn[i],d=Math.hypot(x-WP.x,z-WP.z);if(d>60&&d<120)pts.push([x,z]);}if(!pts.length){raidT=now+20;return;}
     const [x,z]=pick(pts);const c=addCar('sedan',null,x,z,Math.atan2(WP.x-x,WP.z-z),'chaser');c.y=null;pushOut(c.g.position,1.2);c.g.traverse(o=>{if(o.material&&o.material.type==='MeshPhongMaterial'&&o.material!==glassM&&o.material!==chromeM)o.material=PMat('#16161d');});c.want=23;c.driver=true;c.raid=true;
     raid={c,t:now,crew:[],out:false};toast('Вороны мстят! Чёрная машина банды едет за тобой!');beep(220,.4,'sawtooth',.05);return;}
