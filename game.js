@@ -727,7 +727,7 @@ function benchPress(V,x,y,z){const dk=C3('#24262c'),mt=C3('#b9bec4'),rd=C3('#b32
 // --- карта
 let MC=null;function map(){const c=document.createElement('canvas');c.width=2500;c.height=1200;const x=c.getContext('2d');x.fillStyle='#2f9bd6';x.fillRect(0,0,2500,1200);const im=new Image();im.onload=()=>{const O=600;x.save();x.beginPath();x.rect(O+500,0,1000,1200);x.clip();x.drawImage(im,O+350,0);x.restore();mapHills(x);mapPlaces(x);
     x.fillStyle='#9c6b43';x.fillRect(O+PX0,O+PZ-PW,PX1-PX0,PW*2);x.strokeStyle='#ffd166';x.lineWidth=3;x.beginPath();x.arc(O+500,O+PZ,8,0,7);x.stroke();x.fillStyle='#b7b3aa';x.fillRect(O+SKX-25,O+SKZ-15,50,30);x.fillStyle='#8d8a84';x.beginPath();x.arc(O+SKX-12,O+SKZ,9,0,7);x.fill();x.fillStyle='#2f8fc4';x.fillRect(O+gym.x-12,O+gym.z-8,24,16);
-    x.font='bold 18px sans-serif';x.textAlign='center';x.lineWidth=4;x.strokeStyle='#0008';for(const [t,a,b] of [['Венис-Бич',760,-250],['Пирс Санта-Моника',640,-440],['Скейтпарк',770,-212],['Качалка',800,-22],['Каналы',1210,380],['Виндворд',1130,-222],['Эббот-Кинни',1390,-300],['Порт',1447,240],['Лес и холмы',1650,-30],['Старый парк',1108,-432]]){x.strokeText(t,O+a,O+b);x.fillStyle='#fff';x.fillText(t,O+a,O+b);}};im.src=D.map;mapBase=c;if(!MC){MC=1;GLBACK.push(map);
+    };im.src=D.map;mapBase=c;if(!MC){MC=1;GLBACK.push(map);
   const chk=()=>{if(document.hidden)return;try{if(!mapBase.getContext('2d').getImageData(1,1,1,1).data[3])map();}catch(e){}};
   document.addEventListener('visibilitychange',chk);addEventListener('pageshow',chk);}}
 renderer.domElement.addEventListener('webglcontextrestored',()=>{for(const f of GLBACK)try{f();}catch(e){console.error(e);}try{for(const k in FOL.K)FOL.K[k].shot.r();}catch(e){console.error(e);}});
@@ -2921,11 +2921,15 @@ function admWorld(){openPanel('Админ: мир','',[
   {label:'Снять розыск',sub:'убрать звёзды',btn:'Снять',act:()=>clearWanted('Розыск снят'),reopen:admWorld},
   {label:'Спрятать экран',sub:'убрать деньги и карту для скриншотов',btn:'Скрыть',act:()=>{closePanel();$('hud').classList.toggle('hide');}},
   {label:'Назад',sub:'',btn:'‹',act:admPanel}]);}
-function admTp(){const it=SPEC.map(s=>({label:s.name,sub:'',btn:'Туда',act:()=>admGo(s.door.x,s.door.z+(s.yard?4:2.5))}));
-  it.push({label:'Хижина Жабы в лесу',sub:'',btn:'Туда',act:()=>admGo(CABIN.x+8,CABIN.z+8)},{label:'Трамплин на холме',sub:'',btn:'Туда',act:()=>{const r=RAMPS[6];admGo(r.x-Math.sin(r.h)*30,r.z-Math.cos(r.h)*30);}},
-   {label:'К цели (метка)',sub:'',btn:'Туда',act:()=>{if(target)admGo(target.x+2,target.z+2);else toast('Нет цели');}},{label:'Назад',sub:'',btn:'‹',act:admPanel});
-  openPanel('Админ: телепорт','Куда переместиться?',it);}
-function admGo(x,z){closePanel();if(player.inside&&!player.car){player.inside=null;}const c=player.car;if(c){c.g.position.set(x,0,z);c.y=null;c.vx=c.vz=0;c.speed=0;}ppos.set(x,surfY(x,z),z);player.vy=0;fade(1);setTimeout(()=>fade(0),250);toast('Телепорт!');}
+function admTp(){const it=[],hd=[],T=(label,sub,act,dis)=>it.push({label,sub,btn:'Туда',act,dis:!!dis});
+  T('К точке на карте',way?way.n||'твоя метка на большой карте':'сначала поставь точку: два нажатия на карте',()=>admGo(way.x,way.z),!way);T('К цели задания',target?'метка миссии':'сейчас цели нет',()=>admGo(target.x+2,target.z+2),!target);
+  for(const [t,g] of KARTA.groups(mapPts(1))){hd.push([it.length,t]);for(const q of g)T(q.n,q.sub||'',()=>admGo(q.x,q.z+(q.yard?4:2.5)));}
+  hd.push([it.length,'Лес и холмы']);T('Хижина Жабы в лесу','',()=>admGo(CABIN.x+8,CABIN.z+8));T('Трамплин на холме','',()=>{const r=RAMPS[6];admGo(r.x-Math.sin(r.h)*30,r.z-Math.cos(r.h)*30);});
+  it.push({label:'Назад',sub:'',btn:'‹',act:admPanel});openPanel('Админ: телепорт','Куда переместиться?',it);
+  const R=[...$('pl').children];for(const [i,t] of hd){const h=document.createElement('h4');h.textContent=t;h.style.cssText='margin:16px 0 2px;color:#ffb366;font:16px "Russo One",sans-serif;text-align:left';R[i].before(h);}}
+// ближайшее место, где можно стоять: не в стене и не в воде
+function admFree(x,z){const ok=(a,b)=>{for(const [i,j] of [[0,0],[.6,0],[-.6,0],[0,.6],[0,-.6]])if(solid(a+i,b+j))return false;return !roomAt({x:a,z:b})&&footY(a,b)>-.3;};for(let r=0;r<40;r+=1)for(let k=0;k<(r?12:1);k++){const a=Math.PI/2+(k%2?-1:1)*Math.ceil(k/2)*Math.PI/6,X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r;if(ok(X,Z))return [X,Z];}return [x,z];}
+function admGo(x,z){closePanel();if(MIA.on||METRO.on||FUN.on||cut.active||busyRespawn){toast(MIA.on?'Сначала закончи миссию в Майами':'Сейчас нельзя, попробуй чуть позже');return;}[x,z]=admFree(x,z);if(player.inside&&!player.car){player.inside=null;}const c=player.car;if(c){c.g.position.set(x,0,z);c.y=null;c.vx=c.vz=0;c.speed=0;}ppos.set(x,c?surfY(x,z):footY(x,z),z);player.vy=0;WP.copy(ppos);fade(1);setTimeout(()=>fade(0),250);toast('Телепорт!');}
 function buy(price){if(player.money<price){toast('Не хватает денег');sfx.bad();return false;}give(-price);sfx.cash();return true;}
 function openGuns(){const it=[];
   for(const k of ['pistol','smg','shotgun','grenade']){const w=WEAP[k];if(!player.weapons[k])it.push({label:w.name,sub:`$${w.price} · ${w.pack} ${k==='grenade'?'штук':'патронов в комплекте'}`,btn:'Купить',act:()=>{if(buy(w.price)){player.weapons[k]=1;player.ammo[k]=(player.ammo[k]||0)+w.pack;player.cur=k;toast(`Куплено: ${w.name}`);}},reopen:openGuns});
@@ -3724,24 +3728,22 @@ const UI=(()=>{const st=document.documentElement.style,L={};let key='';
 setInterval(UI.fit,250);addEventListener('resize',UI.fit);UI.fit();
 const mini=$('mini').getContext('2d'),bmc=$('bmc').getContext('2d');
 function drawMap(ctx,size,cx,cz,scale,full){if(MIA.on){MIA.map(ctx,size,scale,full);return;}ctx.save();ctx.clearRect(0,0,size,size);ctx.fillStyle='#2f9bd6';ctx.fillRect(0,0,size,size);
-  ctx.translate(size/2,size/2);ctx.scale(scale,scale);ctx.translate(-(cx+600),-(cz+600));ctx.drawImage(mapBase,0,0);ctx.fillRect(-200,-300,3000,379);ctx.fillRect(-200,1121,3000,400);
+  ctx.translate(size/2,size/2);ctx.scale(scale,scale);ctx.translate(-(cx+600),-(cz+600));ctx.drawImage(mapBase,0,0);if(full)KARTA.sharp(ctx,scale);ctx.fillStyle='#2f9bd6';ctx.fillRect(-200,-300,3000,379);ctx.fillRect(-200,1121,3000,400);KARTA.names(ctx,scale,full);
   const dot=(x,z,c,r)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(x+600,z+600,r/scale,0,7);ctx.fill();};
   for(const c of cars)if(c.type==='police'&&(c.ai==='police'))dot(c.g.position.x,c.g.position.z,(now*4|0)%2?'#e63946':'#3a86ff',4);
   for(const p of people){if(p.ko)continue;if(p.smk)dot(p.g.position.x,p.g.position.z,'#f4a261',3.5);else if(p.kind==='cop'&&p.state!=='leave')dot(p.g.position.x,p.g.position.z,'#3a86ff',3);else if(p.kind==='enemy'&&(p.aggro||p.mission))dot(p.g.position.x,p.g.position.z,'#e63946',3);else if(p.kind==='ally'&&!p.inCar)dot(p.g.position.x,p.g.position.z,'#38b000',3);}
   ctx.font=`${12/scale}px "Russo One",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
-  const isz=(full?11:9)/scale;for(const s2 of SPEC)mapIcon(ctx,s2.id,s2.door.x+600,s2.door.z+600,isz,s2.blip);
-  for(const W2 of METRO.ST)mapIcon(ctx,'metro',W2.p[0]+600,W2.p[1]+600,isz,W2.c);mapIcon(ctx,'deal',DEAL.CX+600,DEAL.CZ+600,isz,'#e4572e');for(const [k,o] of [['f_tune',TUN],['f_pet',PET.pos],['f_park',PARKF.pos],['f_boat',CRAFT.bp],['f_heli',CRAFT.hp],['mln',MLN.pos],['mln_r',MLN.rp],['mln_y',MLN.yp],['f_atl',RZM.pos],['f_love',LOVE.pos],...Object.entries(GOR.pos),...Object.entries(WDR.pos)])if(o&&OW()&&!mission)mapIcon(ctx,k,(o.X||o.x)+600,(o.Z||o.z)+600,isz*.8,({f_pet:'#2ec4b6',f_park:'#ff006e',f_boat:'#0077b6',f_heli:'#fb8500',mln:'#c98a00',mln_r:'#3a0ca3',mln_y:'#0096c7',f_atl:'#b5179e',f_love:'#ff5a5f',g_food:'#ff8c1a',g_kino:'#6a2fb0',g_gas:'#e85d04',g_mkt:'#2b9348',w_lux:'#c79a2e',w_mid:'#2a9d8f',w_wch:'#1d4ed8',w_hat:'#d62868'})[k]||'#b14cff');if(OW()&&!mission)for(const s of [...FIT.SITES,LAX.gym])mapIcon(ctx,'gym',s.x+600,s.z+600,isz*.8,'#e85d04');for(const s of FUN.marks())mapIcon(ctx,'f_'+s.k,s.x+600,s.z+600,isz*.8,'#2ec4b6');for(const m of FOLK.marks())mapLetter(ctx,m.L,m.pos.x+600,m.pos.z+600,isz);for(const sm of sideAvail())mapLetter(ctx,sm.L,sm.pos.x+600,sm.pos.z+600,isz*1.1);
+  const isz=(full?11:9)/scale;for(const q of mapPts())mapIcon(ctx,q.k,q.x+600,q.z+600,isz*q.s,q.c);for(const m of FOLK.marks())mapLetter(ctx,m.L,m.pos.x+600,m.pos.z+600,isz);for(const sm of sideAvail())mapLetter(ctx,sm.L,sm.pos.x+600,sm.pos.z+600,isz*1.1);
   if(!OW()&&!save.free){dot(PARK.x,PARK.z+7,'#38b000',5);}
   if(W.level&&W.state==='search'){const zr=zoneR();ctx.fillStyle=`rgba(58,134,255,${0.16+0.08*Math.sin(now*4)})`;ctx.beginPath();ctx.arc(W.last.x+600,W.last.z+600,zr,0,7);ctx.fill();ctx.strokeStyle='#3a86ff';ctx.lineWidth=3/scale;ctx.stroke();}
   for(const rb of roadblocks)dot(rb.x,rb.z,(now*4|0)%2?'#e63946':'#3a86ff',5);if(heli)dot(heli.g.position.x,heli.g.position.z,'#fff',5);
-  if(gpsPts){ctx.strokeStyle='#16161d';ctx.lineWidth=7/scale;ctx.lineJoin='round';ctx.beginPath();gpsPts.forEach((q,i)=>i?ctx.lineTo(q.x+600,q.z+600):ctx.moveTo(q.x+600,q.z+600));ctx.stroke();ctx.strokeStyle='#2de2ff';ctx.lineWidth=4/scale;ctx.stroke();}
+  if(gpsPts){ctx.strokeStyle='#16161d';ctx.lineWidth=7/scale;ctx.lineJoin='round';ctx.beginPath();gpsPts.forEach((q,i)=>i?ctx.lineTo(q.x+600,q.z+600):ctx.moveTo(q.x+600,q.z+600));ctx.stroke();ctx.strokeStyle=way?'#ff5cc8':'#2de2ff';ctx.lineWidth=4/scale;ctx.stroke();}
   if(target){dot(target.x,target.z,'#16161d',8);dot(target.x,target.z,'#ffd166',6);}
   ctx.restore();
   // player arrow
-  if(full)drawLegend(ctx,size);
   ctx.save();const px=size/2+(WP.x-cx)*scale,pz=size/2+(WP.z-cz)*scale;ctx.translate(px,pz);const h=player.car?player.car.heading:player.g.rotation.y;ctx.rotate(-h+Math.PI);
   ctx.fillStyle='#fff';ctx.strokeStyle='#000';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(6,6);ctx.lineTo(0,3);ctx.lineTo(-6,6);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
-  if(target&&!full){const dx=(target.x-cx)*scale,dz=(target.z-cz)*scale;const r=Math.hypot(dx,dz);if(r>size/2-8){const a=Math.atan2(dz,dx);ctx.fillStyle='#ffd166';ctx.strokeStyle='#000';ctx.beginPath();ctx.arc(size/2+Math.cos(a)*(size/2-10),size/2+Math.sin(a)*(size/2-10),6,0,7);ctx.fill();ctx.stroke();}}}
+  if(!full)for(const T of [target,way])if(T){const dx=(T.x-cx)*scale,dz=(T.z-cz)*scale;const r=Math.hypot(dx,dz);if(T===way&&r<=size/2-8)KARTA.pin(ctx,size/2+dx,size/2+dz,.8);if(r>size/2-8){const a=Math.atan2(dz,dx);ctx.fillStyle=T===way?'#ff3d9a':'#ffd166';ctx.strokeStyle='#000';ctx.beginPath();ctx.arc(size/2+Math.cos(a)*(size/2-10),size/2+Math.sin(a)*(size/2-10),6,0,7);ctx.fill();ctx.stroke();}}}
 // map pictograms (drawn in a 48x48 box)
 const MAPI={home:'M10 25L24 12l14 13M14 22v14h20V22M21 36v-8h6v8',pizza:'M24 38L12 12c8-3 16-3 24 0z',shop1:'M8 12h5l4 16h18l4-12H15M19 36a2 2 0 1 0 .1 0M33 36a2 2 0 1 0 .1 0',
  guns:'M9 17h28v6H24l-2 3h-3l-2 10h-6l2-10-4-3z',clothes:'M18 11l-9 5 3 7 4-2v16h16V21l4 2 3-7-9-5c-1 3-3 5-6 5s-5-2-6-5z',bar:'M12 12h24L24 26zM24 26v10M17 37h14',
@@ -3758,11 +3760,7 @@ function mapIcon(ctx,id,X,Y,r,bg){ctx.save();ctx.translate(X,Y);ctx.fillStyle='#
 function mapLetter(ctx,L,X,Y,r){ctx.save();ctx.translate(X,Y);const pulse=1+0.12*Math.sin(now*5);ctx.fillStyle='#16161d';ctx.beginPath();ctx.arc(0,0,r*1.2*pulse,0,7);ctx.fill();ctx.fillStyle='#ff7b00';ctx.beginPath();ctx.arc(0,0,r*pulse,0,7);ctx.fill();
   ctx.fillStyle='#fff';ctx.font=`${r*1.35}px "Russo One",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(L,0,r*0.08);ctx.restore();}
 const LEGEND=[['home','Дома (сон и сохранение)'],['garage','Гараж'],['pizza','Пиццерия Пепе (работа)'],['shop1','Магазин (можно ограбить)'],['bank','Банки (большой куш)'],['jewel','Ювелирные (украшения)'],['museum','Музей (экспонаты и корона)'],['casino','Казино «Фламинго»'],['pawn','Ломбард (продать украшения)'],['guns','Оружие'],['gym','Качалка и турники'],['mypz','Пиццерия на продажу'],['f_tune','Тюнинг'],['f_pet','Приют для собак'],['barber','Барбершоп'],['f_park','Фан-Парк'],['f_boat','Катер'],['f_heli','Вертолёт'],['clothes','Одежда'],['w_mid','Одежда получше'],['w_lux','Бутик «Монарх»'],['w_wch','Часы'],['w_hat','Шапки, очки, маски'],['f_atl','Ателье: подогнать размер'],['f_love','Ресторан «Прилив» (свидания)'],['bar','Бар «Кактус» (заказы)'],['hosp','Больница'],['police','Полиция'],['base','Гнездо Воронов'],['metro','Метро (билет $10)'],['deal','Автосалон (купить машину)'],['f_wheel','Развлечения']];
-function drawLegend(ctx,size){const h=LEGEND.length*24+16+(sideAvail().length?24:0);ctx.save();ctx.fillStyle='#16161dd9';ctx.fillRect(10,size-h-10,256,h);ctx.font='14px "Russo One",sans-serif';ctx.textBaseline='middle';
-  LEGEND.forEach(([id,t],k)=>{const y=size-h+6+k*24+10;mapIcon(ctx,id,28,y,9,(SP[id]||{}).blip||({w_lux:'#c79a2e',w_mid:'#2a9d8f',w_wch:'#1d4ed8',w_hat:'#d62868',f_wheel:'#2ec4b6',f_pet:'#2ec4b6',f_tune:'#b14cff',f_park:'#ff006e',f_boat:'#0077b6',f_heli:'#fb8500',f_atl:'#b5179e',f_love:'#ff5a5f'})[id]);ctx.fillStyle='#fff';ctx.fillText(t,46,y+1);});
-  if(sideAvail().length){const y=size-22;mapLetter(ctx,'Б',28,y,9);ctx.fillStyle='#ffb366';ctx.fillText('Буквы — новые миссии',46,y+1);}ctx.restore();}
-let mapAt=0;function toggleMap(){mapAt=performance.now();mapOpen=!mapOpen;$('bigmap').classList.toggle('hide',!mapOpen);if(mapOpen){exitLock();drawMap(bmc,800,WP.x>1300?1270:885,0,800/1200,true);}}
-$('bigmap').onclick=()=>{if(performance.now()-mapAt>450)toggleMap();};
+let mapAt=0;function toggleMap(){mapAt=performance.now();mapOpen=!mapOpen;$('bigmap').classList.toggle('hide',!mapOpen);document.body.classList.toggle('mapon',mapOpen);if(mapOpen){exitLock();KARTA.open();}}
 {const mc=$('mini');mc.style.pointerEvents='auto';$('right').style.zIndex='6';mc.style.cursor='pointer';const tap=e=>{e.preventDefault();e.stopPropagation();if(state==='play'&&!paused&&!mapOpen&&performance.now()-mapAt>450)toggleMap();};mc.addEventListener('pointerup',tap);for(const ev of ['pointerdown','touchstart','mousedown'])mc.addEventListener(ev,e=>e.stopPropagation(),{passive:true});}
 
 // ---------- MARKER ----------
@@ -3775,7 +3773,7 @@ const route=(from,to)=>LAX.route(from,to);
 const gpsMat=new THREE.MeshBasicMaterial({color:'#2de2ff',transparent:true,opacity:0.8,depthWrite:false,side:THREE.DoubleSide});
 const gpsMesh=new THREE.Mesh(new THREE.BufferGeometry(),gpsMat);gpsMesh.renderOrder=2;gpsMesh.frustumCulled=false;scene.add(gpsMesh);
 let gpsPts=null,gpsT=0;
-function updGps(){gpsT-=dt;if(cut.active||!target||d2(target,ppos)<10){gpsMesh.visible=false;gpsPts=null;return;}if(gpsT>0&&gpsPts)return;gpsT=0.4;
+function updGps(){gpsT-=dt;const target=KARTA.goal();gpsMat.color.set(way&&!MIA.on?'#ff5cc8':'#2de2ff');if(cut.active||!target||d2(target,ppos)<10){gpsMesh.visible=false;gpsPts=null;return;}if(gpsT>0&&gpsPts)return;gpsT=0.4;
   if(target.x>2000||player.inside||METRO.on){gpsMesh.visible=false;gpsPts=player.inside&&target.x<2000?[WP.clone(),...route(WP,new V3(target.x,0,target.z)).slice(1)]:null;return;}
   gpsPts=route(new V3(ppos.x,0,ppos.z),new V3(target.x,0,target.z));const v=[],w=0.7,y=0.09;
   for(let i=0;i<gpsPts.length-1;i++){const a=gpsPts[i],b=gpsPts[i+1];const dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz);if(l<0.01)continue;const nx=-dz/l*w,nz=dx/l*w;const ex=dx/l*w,ez=dz/l*w;
@@ -4228,7 +4226,7 @@ function update(){now+=dt;
     if(!player.inside&&WP.x<1500){const pk=cars.filter(c=>c.curb&&c.ai==='parked'&&d2(c.g.position,WP)<200).length;if(pk<(isTouch?10:16))spawnParked(70,190);}
     const pc=people.filter(p=>p.kind==='ped').length;if(pc<(isTouch?28:42))spawnPed(WP);}
   for(const t of [...tracers]){t.t-=dt;if(t.t<=0){scene.remove(t.l);t.l.geometry.dispose();tracers.splice(tracers.indexOf(t),1);}}
-  if(target&&!cut.active){beam.visible=d2(target,ppos)>18&&(target.x<2000||MIA.on);arrow.visible=true;beam.position.x=arrow.position.x=target.x;beam.position.z=arrow.position.z=target.z;arrow.position.y=4+Math.sin(now*4)*0.4;arrow.rotation.y+=dt*2;}else beam.visible=arrow.visible=false;
+  KARTA.upd();const tgM=target||!MIA.on&&way;if(tgM&&!cut.active){beam.visible=d2(tgM,ppos)>18&&(tgM.x<2000||MIA.on);arrow.visible=true;beam.position.x=arrow.position.x=tgM.x;beam.position.z=arrow.position.z=tgM.z;arrow.position.y=4+Math.sin(now*4)*0.4;arrow.rotation.y+=dt*2;}else beam.visible=arrow.visible=false;
   updDebris();updGunFx();
   for(const c of cars){if(RC)RC.lod(c);if(c.T.bike)updRider(c);const dt2=c.g.userData.det;if(!dt2)continue;const on=c.g.position.distanceToSquared(camera.position)<(isTouch?1600:2500);if(on!==c.detOn){c.detOn=on;for(const o of dt2)o.visible=on;}}
   for(const c of cars)if(c.bT!==now&&c.y!=null&&c.ai!=='player'&&d2(c.g.position,WP)<200&&((c.air||0)>0||Math.abs(c.vy||0)>0.03||Math.abs(c.wpv||0)>0.03||Math.abs(c.wr||0)>0.03||c.tipT>0))carBody(c,dt,0,false);
@@ -9985,6 +9983,110 @@ return{IT,BY,I,add,CATS,HS,BR,HRL,BDL,HCL,PV,pos,ensure,mt,head,beard,after,out,
 window.__wdr=WDR;
 // ===== конец гардероба =====
 
+// ===== большая карта =====
+// места: один список для карты, ленты и телепорта. all=1: все места, даже пока закрытые сюжетом
+const PLN={f_tune:'Тюнинг',f_pet:'Приют для собак',f_park:'Фан-Парк',f_boat:'Катер',f_heli:'Вертолёт',mln:'Клуб «Миллион»',mln_r:'Космодром',mln_y:'Яхта',f_atl:'Ателье «Иголка»',f_love:'Ресторан «Прилив»',g_food:'Дворик фудтраков',g_kino:'Автокинотеатр',g_gas:'Заправка и мойка',g_mkt:'Рынок',w_lux:'Бутик «Монарх»',w_mid:'Одежда получше',w_wch:'Часы',w_hat:'Шапки, очки, маски',f_wheel:'Колесо обозрения',f_race:'Гонка на великах',f_dog:'Хот-доги',f_hoop:'Баскетбол',f_skate:'Скейтпарк',f_fish:'Рыбалка',f_tir:'Тир',deal:'Автосалон'};
+const PLS={home:'сон и сохранение',loft:'сон и сохранение',villa:'сон и сохранение',motel:'$200 в сутки',hotel:'номер на ночь',garage:'твои машины',pizza:'работа курьером',mypz:'можно купить',bar:'заказы',bank:'большой куш',bank2:'большой куш',jewel:'украшения',jewel2:'украшения',museum:'экспонаты и корона',casino:'игры и касса',pawn:'продать украшения',mln:'дорогие покупки',f_atl:'подогнать размер',f_love:'свидания',deal:'купить машину',base:'здесь опасно',gym:'тренировка',metro:'билет $10',guns:'пистолеты, автоматы',hosp:'лечение',barber:'причёска и борода',clothes:'одежда'};
+const PLG=[['Задания',['side']],['Дом и ночлег',['home','loft','villa','motel','hotel','garage']],['Работа и дела',['pizza','mypz','bar','base']],['Важное',['guns','hosp','police']],['Еда и продукты',['f_love','g_food','g_mkt','f_dog','shop']],['Одежда и внешность',['clothes','w_','f_atl','barber']],['Деньги',['bank','jewel','museum','casino','pawn','mln']],['Транспорт',['deal','f_tune','g_gas','metro','f_boat','f_heli']],['Спорт',['gym','f_hoop','f_skate']],['Развлечения',['']]];
+function mapPts(all){const A=[],ok=all||OW()&&!mission,add=(k,x,z,c,s,n,o)=>A.push(Object.assign({k,x,z,c,s,n,sub:PLS[k]||(k.startsWith('shop')?'можно ограбить':'')},o));
+  for(const s of SPEC)add(s.id,s.door.x,s.door.z,s.blip,1,s.name,{yard:s.yard});
+  for(const w of METRO.ST)add('metro',w.p[0],w.p[1],w.c,1,'Метро «'+w.n+'»');add('deal',DEAL.CX,DEAL.CZ,'#e4572e',1,PLN.deal);
+  for(const [k,o] of [['f_tune',TUN],['f_pet',PET.pos],['f_park',PARKF.pos],['f_boat',CRAFT.bp],['f_heli',CRAFT.hp],['mln',MLN.pos],['mln_r',MLN.rp],['mln_y',MLN.yp],['f_atl',RZM.pos],['f_love',LOVE.pos],...Object.entries(GOR.pos),...Object.entries(WDR.pos)])if(o&&ok)add(k,o.X||o.x,o.Z||o.z,({f_pet:'#2ec4b6',f_park:'#ff006e',f_boat:'#0077b6',f_heli:'#fb8500',mln:'#c98a00',mln_r:'#3a0ca3',mln_y:'#0096c7',f_atl:'#b5179e',f_love:'#ff5a5f',g_food:'#ff8c1a',g_kino:'#6a2fb0',g_gas:'#e85d04',g_mkt:'#2b9348',w_lux:'#c79a2e',w_mid:'#2a9d8f',w_wch:'#1d4ed8',w_hat:'#d62868'})[k]||'#b14cff',.8,PLN[k]||(LEGEND.find(l=>l[0]===k)||[0,'Место'])[1]);
+  if(ok)[...FIT.SITES,LAX.gym].forEach(s=>add('gym',s.x,s.z,'#e85d04',.8,s===LAX.gym?'Качалка на пляже':s.x>1000?(s.z<-300?'Турники в старом парке':'Турники во дворе'):s.z<-100?'Турники у моря':'Турники на набережной'));
+  for(const s of FUN.marks())add('f_'+s.k,s.x,s.z,'#2ec4b6',.8,PLN['f_'+s.k]||'Развлечение');
+  return A;}
+const MAPN=[['Венис-Бич',760,-250],['Пирс Санта-Моника',640,-440],['Скейтпарк',770,-212],['Качалка',800,-22],['Каналы',1210,380],['Виндворд',1130,-222],['Эббот-Кинни',1390,-300],['Порт',1447,240],['Лес и холмы',1650,-30],['Старый парк',1108,-432]];
+let way=null;// точка, которую игрок поставил на карте
+const KARTA=(()=>{
+const box=$('bigmap'),cv=$('bmc'),el=(t,c,p,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;p.appendChild(e);return e;};
+{const st=document.createElement('style');st.textContent=`#bigmap{display:block;background:#2f9bd6;overflow:hidden;touch-action:none}#bigmap.hide{display:none}#bigmap canvas#bmc{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;border-radius:0;touch-action:none;cursor:grab}body.mapon #admBtn,body.mapon #admCorner{display:none!important}
+#bigmap button{font-family:"Russo One",sans-serif;cursor:pointer;color:#fff;touch-action:manipulation}
+#kL{position:absolute;left:0;top:0;bottom:0;width:calc(272px + env(safe-area-inset-left));max-width:46vw;padding-left:env(safe-area-inset-left);background:#16161deb;display:flex;flex-direction:column;transition:transform .2s}#bigmap.shut #kL{transform:translateX(-100%)}
+#kL .h{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 8px 14px;font:20px "Russo One",sans-serif;color:var(--cheese)}#kL .h button{border:0;background:#2b2d42;border-radius:10px;height:40px;padding:0 12px;font-size:14px}
+#kP{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:0 8px calc(12px + env(safe-area-inset-bottom)) 10px}#kP h4{margin:10px 4px 4px;font:13px "Russo One",sans-serif;color:#ffb366}
+#kP button{display:flex;align-items:center;gap:9px;width:100%;min-height:46px;padding:4px 6px;border:0;border-bottom:1px solid #ffffff14;background:none;text-align:left;font-size:14px;line-height:1.15;touch-action:pan-y}#kP button.on{background:#ffd16633;border-radius:10px}#kP canvas{width:28px;height:28px;flex:none}#kP span{flex:1;min-width:0}#kP small{display:block;font:12px Rubik,sans-serif;color:#b9bbc6;margin-top:2px}#kP i{font:600 12px Rubik,sans-serif;color:#9fd8ff;white-space:nowrap}
+#kO{position:absolute;left:calc(12px + env(safe-area-inset-left));top:12px;display:none}#bigmap.shut #kO{display:block}#bigmap .kb{border:3px solid #16161d;background:#ffd166;color:#16161d;border-radius:14px;height:48px;min-width:48px;padding:0 12px;font-size:16px;box-shadow:0 3px 0 #0006}
+#kR{position:absolute;right:calc(12px + env(safe-area-inset-right));top:12px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px;pointer-events:none}#bigmap #kR button{pointer-events:auto;width:50px;height:50px;padding:0;font-size:26px;line-height:1}#bigmap #kR .x{background:#e63946;color:#fff;margin-bottom:auto}
+#kC{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(430px,44vw);display:flex;align-items:center;gap:12px;background:#16161deb;border-radius:14px;padding:8px 10px 8px 14px;font:16px/1.2 "Russo One",sans-serif}#kC small{display:block;font:13px/1.25 Rubik,sans-serif;color:#c9cbd6;margin-top:2px}#kC button{flex:none;height:44px;border:0;border-radius:11px;background:#38b000;padding:0 14px;font-size:15px}#kC button.off{background:#e63946}#kC.tip{pointer-events:none;font:14px/1.25 Rubik,sans-serif;padding:8px 14px;text-align:center}
+#bigmap.mia #kL,#bigmap.mia #kO{display:none}`;document.head.appendChild(st);}
+const L=el('div','',box);L.id='kL';const hd=el('div','h',L,'<span>Места</span>');const bh=el('button','',hd,'Скрыть');const P=el('div','',L);P.id='kP';
+const bo=el('button','kb',box,'Места');bo.id='kO';const R=el('div','',box);R.id='kR';const bx=el('button','kb x',R,'✕'),bp=el('button','kb',R,'+'),bm=el('button','kb',R,'−'),bi=el('button','kb',R,'<svg viewBox="0 0 24 24" width="26" height="26" style="display:block;margin:auto"><path fill="#16161d" d="M12 2l7 19-7-4-7 4z"/></svg>');
+bx.setAttribute('aria-label','Закрыть');bp.setAttribute('aria-label','Приблизить');bm.setAttribute('aria-label','Отдалить');bi.setAttribute('aria-label','Где я');const C=el('div','',box);C.id='kC';
+const v={x:0,z:0,s:1.15};let W0=0,H0=0,dpr=1,dirty=1,sel=null,pts=[],shut=false,fly=null,vel=null,lastD=0;try{shut=GAME_STORE.getItem('gd-map-list')==='0';}catch(e){}
+const MI=()=>MIA.on?ppos.z<-600?{S:820,x:6000,z:-1350,w:400,h:300}:{S:640,x:6000,z:0,w:250,h:325}:null;
+const ox=()=>MIA.on||shut?W0/2:(L.offsetWidth+W0)/2,smin=()=>{const m=MI();return m?H0/(m.h*2):Math.max(.3,H0/1090);};
+function lim(){const m=MI();v.s=clamp(v.s,smin(),m?6:5);v.x=m?clamp(v.x,m.x-m.w,m.x+m.w):clamp(v.x,470,1880);v.z=m?clamp(v.z,m.z-m.h,m.z+m.h):clamp(v.z,-525,525);dirty=1;}
+const toW=(X,Y)=>[v.x+(X-ox())/v.s,v.z+(Y-H0/2)/v.s],toS=(x,z)=>[ox()+(x-v.x)*v.s,H0/2+(z-v.z)*v.s];
+function size(){W0=box.clientWidth;H0=box.clientHeight;dpr=Math.min(2,window.devicePixelRatio||1);const w=Math.round(W0*dpr),h=Math.round(H0*dpr);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}dirty=1;}
+// масштаб вокруг точки экрана
+function zoom(k,X,Y){const [a,b]=toW(X,Y);v.s*=k;lim();v.x=a-(X-ox())/v.s;v.z=b-(Y-H0/2)/v.s;lim();}
+const go=(x,z,s)=>{vel=null;fly={x,z,s:s||v.s};};
+// ---------- чёткие улицы и дома вблизи: рисуем линиями поверх картинки
+let SH=null;function shapes(){if(SH)return SH;const D=window.BLLAX,I=(b,T)=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new T(u.buffer);};SH=[];
+  for(const [n,c] of [['bgrass','#81b667'],['water','#319cd6'],['walk','#d4cab3'],['alley','#4a4e57'],['road','#4a4e57'],['broad','#4a4e57']]){const V=I(D.G[n].v,Int16Array),T=I(D.G[n].i,Uint32Array),p=new Path2D(),X=i=>V[T[i]*2]/D.S+1500,Z=i=>V[T[i]*2+1]/D.S+600;
+    for(let i=0;i<T.length;i+=3){const a=(X(i+1)-X(i))*(Z(i+2)-Z(i))-(Z(i+1)-Z(i))*(X(i+2)-X(i)),q=a>0?[i,i+1,i+2]:[i,i+2,i+1];p.moveTo(X(q[0]),Z(q[0]));p.lineTo(X(q[1]),Z(q[1]));p.lineTo(X(q[2]),Z(q[2]));p.closePath();}SH.push([p,c]);}
+  const B=I(D.b,Int16Array),h=new Path2D();for(let q=0;q<B.length;){const n=B[q];q+=4;const A=[];for(let i=0;i<n;i++,q+=3)A.push([B[q]/D.S+900,B[q+1]/D.S]);q+=8;const l=cellOf(A[0][0],A[0][1]);if(!l||![...l].some(r=>r.poly&&Math.abs(r.poly[0]-A[0][0])<.01&&Math.abs(r.poly[1]-A[0][1])<.01))continue;A.forEach((p,i)=>i?h.lineTo(p[0]+600,p[1]+600):h.moveTo(p[0]+600,p[1]+600));h.closePath();}
+  SH.push([h,'#a98f7c','#8a7362']);return SH;}
+function sharp(c,s){if(s<.8)return;c.save();for(const [p,f,l] of shapes()){c.fillStyle=f;c.fill(p);if(l){c.strokeStyle=l;c.lineWidth=1/s;c.stroke(p);}}
+  for(const f of footprints){c.fillStyle=f[4];c.fillRect(f[0]+600-f[2]/2,f[1]+600-f[3]/2,f[2],f[3]);c.strokeStyle='#0003';c.strokeRect(f[0]+600-f[2]/2,f[1]+600-f[3]/2,f[2],f[3]);}c.restore();}
+function names(c,s,full){c.save();c.font=`${(full?15:12)/s}px "Russo One",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=4/s;c.strokeStyle='#0009';c.fillStyle='#fff';for(const [t,x,z] of MAPN){c.strokeText(t,x+600,z+600);c.fillText(t,x+600,z+600);}c.restore();}
+function pin(c,X,Y,k){c.save();c.translate(X,Y);c.scale(k,k);c.beginPath();c.moveTo(0,0);c.bezierCurveTo(-4,-9,-11,-12,-11,-20);c.arc(0,-20,11,Math.PI,0);c.bezierCurveTo(11,-12,4,-9,0,0);c.fillStyle='#ff3d9a';c.strokeStyle='#16161d';c.lineWidth=2.5;c.lineJoin='round';c.fill();c.stroke();c.fillStyle='#fff';c.beginPath();c.arc(0,-20,4.5,0,7);c.fill();c.restore();}
+// ---------- рисование
+function paint(){const c=bmc,m=MI();c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#2f9bd6';if(m)c.fillStyle='#1fa9bd';c.fillRect(0,0,W0,H0);const o=ox();
+  if(m){const S=m.S*v.s;c.save();c.translate(o-S/2-(v.x-m.x)*v.s,H0/2-S/2-(v.z-m.z)*v.s);MIA.map(c,S,v.s,true);c.restore();return;}
+  const S=2*Math.max(o,W0-o,H0/2);c.save();c.translate(o-S/2,H0/2-S/2);drawMap(c,S,v.x,v.z,v.s,true);c.restore();
+  // подписи мест: сначала выбранное, дальше сколько влезает без наложений
+  c.font='13px "Russo One",sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';const used=[],lab=(q,big)=>{const [X,Y]=toS(q.x,q.z);if(X<-60||X>W0+60||Y<-20||Y>H0+20)return;const w=c.measureText(q.n).width/2+4,y=Y+21,b=[X-w,y-8,X+w,y+8];if(!big&&used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1]))return;used.push(b);if(big){c.strokeStyle='#ffd166';c.lineWidth=3;c.beginPath();c.arc(X,Y,17,0,7);c.stroke();}c.lineWidth=4;c.strokeStyle='#16161dd0';c.strokeText(q.n,X,y);c.fillStyle=big?'#ffd166':'#fff';c.fillText(q.n,X,y);};
+  if(v.s>=1.7)for(const q of pts){const [X,Y]=toS(q.x,q.z);used.push([X-11,Y-11,X+11,Y+11]);}if(sel)lab(sel,1);if(v.s>=1.7)for(const q of pts)if(q!==sel)lab(q);
+  {const [X,Y]=toS(WP.x,WP.z);c.save();c.translate(X,Y);c.fillStyle='#fff';c.beginPath();c.arc(0,0,14,0,7);c.fill();c.fillStyle='#1d6fff';c.beginPath();c.arc(0,0,11.5,0,7);c.fill();c.rotate(Math.PI-(player.car?player.car.heading:player.g.rotation.y));c.fillStyle='#fff';c.beginPath();c.moveTo(0,-8);c.lineTo(6,6);c.lineTo(0,3);c.lineTo(-6,6);c.closePath();c.fill();c.restore();}
+  if(way){const [X,Y]=toS(way.x,way.z);pin(c,X,Y,1.25);}}
+function draw(t){if(cv.clientWidth!==W0||box.clientHeight!==H0){size();lim();place();}const d=Math.min(.05,Math.max(0,(t-lastD)/1000));lastD=t;
+  if(fly){const k=1-Math.exp(-d*11);v.x+=(fly.x-v.x)*k;v.z+=(fly.z-v.z)*k;v.s*=Math.pow(fly.s/v.s,k);lim();if(Math.abs(fly.x-v.x)+Math.abs(fly.z-v.z)<.3&&Math.abs(fly.s/v.s-1)<.004||Math.abs(v.x-(v._x||0))+Math.abs(v.z-(v._z||0))+Math.abs(v.s-(v._s||0))<1e-4)fly=null;v._x=v.x;v._z=v.z;v._s=v.s;}
+  else if(vel&&!T.size){v.x-=vel.x*d/v.s;v.z-=vel.y*d/v.s;const k=Math.exp(-d*5);vel.x*=k;vel.y*=k;lim();if(Math.hypot(vel.x,vel.y)<12)vel=null;}
+  if(!dirty)return;dirty=0;paint();}
+// ---------- карточка внизу
+const dist=(x,z)=>{const d=Math.hypot(x-WP.x,z-WP.z);return d<1000?Math.round(d/10)*10+' м':(d/1000).toFixed(1).replace('.',',')+' км';};
+function rlen(){let s=0;if(gpsPts)for(let i=1;i<gpsPts.length;i++)s+=d2(gpsPts[i-1],gpsPts[i]);return s<1000?Math.round(s/10)*10+' м':(s/1000).toFixed(1).replace('.',',')+' км';}
+function card(tip){C.className='';C.innerHTML='';const row=(a,b,t,off,f)=>{const d=el('div','',C);el('div','',d).textContent=a;el('small','',d).textContent=b;const q=el('button',off?'off':'',C);q.textContent=t;q.onclick=f;};
+  const at=sel&&way&&d2(sel,way)<1;if(sel&&!at)row(sel.n,(sel.sub?sel.sub+' · ':'')+dist(sel.x,sel.z),'Маршрут',0,()=>mark(sel.x,sel.z,sel.n));
+  else if(way)row(way.n||'Точка на карте',gpsPts?'По дороге '+rlen():'До точки '+dist(way.x,way.z),'Убрать',1,()=>{unmark();card();});
+  else{C.className='tip';C.textContent=tip||(MIA.on?'Двигай карту пальцем, двумя приближай. Дорогу ведёт задание':isTouch?'Двигай карту пальцем, двумя приближай. Два нажатия ставят точку':'Тяни мышкой, крути колесо. Двойной клик ставит точку');}place();}
+function place(){C.style.left=(MIA.on||shut?W0/2:(L.offsetWidth+W0-60)/2)+'px';}
+// ---------- точка и маршрут
+function line(){gpsT=0;gpsPts=null;try{updGps();}catch(e){console.error(e);}}
+function mark(x,z,n){way=new V3(x,0,z);way.n=n||'';line();beep(880,.08,'sine',.06);card();dirty=1;}
+function unmark(){way=null;line();dirty=1;}
+const goal=()=>MIA.on?target:way||target;
+let lm=null;function upd(){if(mission!==lm){lm=mission;if(mission&&way){way=null;gpsT=0;}}if(!way||MIA.on||player.inside||METRO.on||cut.active)return;
+  const d=d2(way,ppos),e=gpsPts&&gpsPts.length>2?gpsPts[gpsPts.length-2]:null;if(d<10||e&&d<45&&d2(e,ppos)<9&&solid(way.x,way.z)){toast(way.n?'Ты на месте: '+way.n:'Ты на месте');sfx.ok();way=null;gpsT=0;gpsPts=null;}}
+// ---------- лента мест
+const grp=q=>q.L?0:PLG.findIndex(g=>g[1].some(k=>k&&(q.k===k||/^(shop|w_|bank|jewel|mln)$/.test(k)&&q.k.startsWith(k))));
+function groups(A){const G=PLG.map(()=>[]);for(const q of A){let i=grp(q);if(i<0)i=PLG.length-1;G[i].push(q);}return G.map((g,i)=>[PLG[i][0],g]).filter(g=>g[1].length);}
+const same=(a,b)=>a&&b&&a.k===b.k&&a.n===b.n&&Math.abs(a.x-b.x)<1&&Math.abs(a.z-b.z)<1;
+function list(){pts=MIA.on?[]:[...sideAvail().map(s=>({k:'side',L:s.L,n:s.name,x:s.pos.x,z:s.pos.z,s:1.1,sub:'новое задание'})),...mapPts()];sel=pts.find(q=>same(q,sel))||null;P.innerHTML='';for(const [t,g] of groups(pts)){el('h4','',P).textContent=t;g.sort((a,b)=>d2(a,WP)-d2(b,WP));for(const q of g){const b=el('button','',P),k=el('canvas','',b);k.width=k.height=56;const c=k.getContext('2d');c.scale(2,2);if(q.L)mapLetter(c,q.L,14,14,9.5);else mapIcon(c,q.k,14,14,11,q.c);const s=el('span','',b);s.textContent=q.n;if(q.sub)el('small','',s).textContent=q.sub;el('i','',b).textContent=dist(q.x,q.z);q.b=b;b.onclick=()=>{pick1(q);go(q.x,q.z,Math.max(v.s,1.9));};}}hi();}
+function hi(){for(const q of pts)if(q.b)q.b.classList.toggle('on',q===sel);}
+function pick1(q){sel=q;hi();card();dirty=1;}
+function near(X,Y,r){let b=null,m=r;for(const q of pts){const [a,c]=toS(q.x,q.z),d=Math.hypot(a-X,c-Y);if(d<m){m=d;b=q;}}return b;}
+// ---------- пальцы и мышка
+const T=new Map();let mv=0,t1=null,pin0=null;
+function tap(X,Y){const t=performance.now();if(t1&&t-t1.t<380&&Math.hypot(X-t1.x,Y-t1.y)<34){t1=null;if(MIA.on)return;if(way){const [a,b]=toS(way.x,way.z);if(Math.hypot(a-X,b-Y)<26||Math.hypot(a-X,b-22-Y)<24){unmark();sel=null;hi();card('Точка убрана');return;}}
+    const q=near(X,Y,20);if(q){pick1(q);mark(q.x,q.z,q.n);}else{const [x,z]=toW(X,Y);sel=null;hi();mark(clamp(x,440,1890),clamp(z,-520,520));}return;}
+  t1={t,x:X,y:Y};if(MIA.on)return;const q=near(X,Y,24);if(q!==sel){pick1(q);if(q&&q.b&&!shut)q.b.scrollIntoView({block:'nearest'});}}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(e.pointerType==='mouse'&&e.button)return;try{cv.setPointerCapture(e.pointerId);}catch(x){}T.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,t:performance.now()});if(T.size===1)mv=0;else mv=99;fly=null;vel=null;pin0=null;});
+cv.addEventListener('pointermove',e=>{const p=T.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;
+  if(T.size===1){if(mv<8){mv=Math.max(mv,Math.hypot(e.clientX-p.x0,e.clientY-p.y0));if(mv<8)return;}const t=performance.now(),d=Math.max(4,t-p.t)/1000;p.t=t;vel=vel||{x:0,y:0};vel.x=vel.x*.6+dx/d*.4;vel.y=vel.y*.6+dy/d*.4;p.x=e.clientX;p.y=e.clientY;v.x-=dx/v.s;v.z-=dy/v.s;lim();return;}
+  p.x=e.clientX;p.y=e.clientY;const [a,b]=[...T.values()],D=Math.max(20,Math.hypot(a.x-b.x,a.y-b.y)),X=(a.x+b.x)/2,Y=(a.y+b.y)/2;if(pin0){v.x-=(X-pin0.X)/v.s;v.z-=(Y-pin0.Y)/v.s;zoom(D/pin0.D,X,Y);}pin0={D,X,Y};});
+const up=e=>{const p=T.get(e.pointerId);if(!p)return;T.delete(e.pointerId);pin0=null;if(T.size){for(const q of T.values()){q.t=performance.now();}vel=null;return;}if(performance.now()-p.t>90&&mv>=8||mv===99)vel=null;if(mv<8&&e.type==='pointerup'&&performance.now()-mapAt>250)tap(e.clientX,e.clientY);};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+box.addEventListener('wheel',e=>{if(L.contains(e.target))return;e.preventDefault();fly=null;zoom(Math.exp(-clamp(e.deltaY,-120,120)*.0025),e.clientX,e.clientY);},{passive:false});
+const zb=k=>()=>{go(v.x,v.z,clamp((fly?fly.s:v.s)*k,smin(),5));};bp.onclick=zb(1.6);bm.onclick=zb(1/1.6);bi.onclick=()=>go(WP.x,WP.z,Math.max(v.s,1.15));
+bx.onclick=()=>{if(mapOpen&&performance.now()-mapAt>350)toggleMap();};
+const fold=s=>{const a=toW(ox(),H0/2);shut=s;box.classList.toggle('shut',s);try{GAME_STORE.setItem('gd-map-list',s?'0':'1');}catch(e){}[v.x,v.z]=a;lim();place();};bh.onclick=()=>fold(true);bo.onclick=()=>fold(false);
+function open(){T.clear();t1=null;vel=fly=null;sel=null;box.classList.toggle('mia',!!MIA.on);box.classList.toggle('shut',shut);size();const m=MI();v.x=m?m.x:WP.x;v.z=m?m.z:WP.z;if(m)v.s=smin();else if(v.s<smin()||v.s>3)v.s=1.15;lim();line();list();P.scrollTop=0;card();draw(performance.now());}
+return {open,draw,upd,goal,sharp,names,pin,groups,mark,unmark,v,toS,toW,get pts(){return pts;},get sel(){return sel;},redraw(){dirty=1;}};})();
+window.__karta=KARTA;
+// ===== конец большой карты =====
+
 // ===== ускорение: склейка неподвижных мелочей, обрезка невидимого, лампы, автокачество =====
 // Исходные предметы остаются в сцене. Как только игра двигает, прячет или перекрашивает предмет, он выходит из склейки и рисуется сам.
 const OPT=(()=>{
@@ -10098,7 +10200,7 @@ function menuCam(){menuA+=dt*0.05;camera.position.set(900+Math.sin(menuA)*170,80
 let last=performance.now();
 function loop(t){requestAnimationFrame(loop);dt=Math.min((t-last)/1000,0.05)*(ADM.slow?0.35:1)*(WHL.on?.14:1);last=t;
   if(window.__camHold){renderer.render(scene,camera);return;}
-  try{WHL.upd();updKit();updFol();if(state==='menu')menuCam();else if(state==='play'&&!paused&&!panelOpen&&!mapOpen)update();else{engineMute();if(panelOpen&&(WDR.cam()||BED.cam()||TUN.cam()||HOUSE.cam()||BARB.cam()));else if(camSetOn&&state==='play'&&!cut.active)updCamera();}OPT.quality(t);OPT.pre();ZHIR.upd();POZ.draw();renderer.render(scene,camera);}catch(e){console.error(e);}OPT.post();TMEM.upd();}
+  try{WHL.upd();updKit();updFol();if(state==='menu')menuCam();else if(state==='play'&&!paused&&!panelOpen&&!mapOpen)update();else{engineMute();if(panelOpen&&(WDR.cam()||BED.cam()||TUN.cam()||HOUSE.cam()||BARB.cam()));else if(camSetOn&&state==='play'&&!cut.active)updCamera();}if(mapOpen){KARTA.draw(t);return;}OPT.quality(t);OPT.pre();ZHIR.upd();POZ.draw();renderer.render(scene,camera);}catch(e){console.error(e);}OPT.post();TMEM.upd();}
 
 // ---------- MENUS ----------
 // ---------- НАСТРОЙКА КАМЕРЫ ----------
