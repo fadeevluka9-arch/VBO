@@ -2427,32 +2427,13 @@ function explode(x,y,z,R,byPlayer){const P=new V3(x,y,z);
   for(const c of [...cars]){if(c.noDmg)continue;const d=d2(c.g.position,P);if(d<R+1.5){const k=1-d/(R+1.5);blastCar(c,k,P);if(c.vy!=null)c.vy+=5*k;c.air=Math.max(c.air||0,0.01);}}
   if(!player.car&&d2(ppos,P)<R&&los(P,ppos))hurtPlayer(35*(1-d2(ppos,P)/R));else if(player.car&&d2(player.car.g.position,P)<R+1)shake=Math.max(shake,0.5);
   if(byPlayer&&now-lastShootCrime>2){lastShootCrime=now;crime(2,P.clone());}}
-window.__blood=BLOOD;window.__carbl=CARBL;window.__nade={explode,get N(){return NADES},setRaid(v){raidT=v;},get raid(){return raid}};
+window.__blood=BLOOD;window.__carbl=CARBL;window.__nade={explode,get N(){return NADES},setRaid(){},raid:null};
 function updNades(){for(let i=NADES.length-1;i>=0;i--){const n=NADES[i],P=n.m.position;n.t+=dt;n.vy-=18*dt;P.x+=n.vx*dt;P.y+=n.vy*dt;P.z+=n.vz*dt;n.m.rotation.x+=dt*8;
   const gy=player.inside?DOM.yAt(P.x,P.z):surfY(P.x,P.z);if(P.y<gy+0.13){P.y=gy+0.13;n.vy=Math.abs(n.vy)*0.35;n.vx*=0.6;n.vz*=0.6;}
   const o=P.clone();if(pushOut(o,0.13)){n.vx*=-0.5;n.vz*=-0.5;P.copy(o);}
   if(n.by===false&&n.t%0.3<dt)n.m.visible=!n.m.visible;if(n.t>(n.fuse||1.7)){scene.remove(n.m);NADES.splice(i,1);explode(P.x,P.y,P.z,n.by===false?5.5:7,n.by!==false);}}
   for(const p of people){const S=p.shove;if(!S)continue;S.t-=dt;p.g.position.x+=S.vx*dt;p.g.position.z+=S.vz*dt;S.vx*=0.9;S.vz*=0.9;pushOut(p.g.position,0.4);if(S.t<=0)p.shove=null;}}
-let raid=null,raidT=150;
-// Жаба мёртв: Вороны больше не мстят
-function endRaids(){if(!raid)return;raid.crew.filter(e=>!e.ko&&people.includes(e)).forEach(removePerson);
-  if(!raid.out&&cars.includes(raid.c)&&player.car!==raid.c)removeCar(raid.c);raid=null;}
-function updRaid(){if(save.side&&save.side.cabin){endRaids();return;}
-  if(!raid){if(!OW()||mission||player.inside||cut.active||busyRespawn||ADM.noCops||now<raidT||RB)return;
-    const pts=[];for(const i of LAX.live){const {x,z}=LAX.cn[i],d=Math.hypot(x-WP.x,z-WP.z);if(d>60&&d<120)pts.push([x,z]);}if(!pts.length){raidT=now+20;return;}
-    const [x,z]=pick(pts);const c=addCar('sedan',null,x,z,Math.atan2(WP.x-x,WP.z-z),'chaser');c.y=null;pushOut(c.g.position,1.2);c.g.traverse(o=>{if(o.material&&o.material.type==='MeshPhongMaterial'&&o.material!==glassM&&o.material!==chromeM)o.material=PMat('#16161d');});c.want=23;c.driver=true;c.raid=true;
-    raid={c,t:now,crew:[],out:false};toast('Вороны мстят! Чёрная машина банды едет за тобой!');beep(220,.4,'sawtooth',.05);return;}
-  const c=raid.c,tg=player.car?player.car.g.position:ppos;
-  if(!raid.out){if(c.burnt||!cars.includes(c)){raid=null;raidT=now+rnd(120,180);toast('Ты остановил машину Воронов!');give(300);return;}
-    {const dd=d2(c.g.position,tg);if(dd<26){c.ai='chaser';c.want=20;}else if(now>(raid.rt||0)){raid.rt=now+3;try{const pts=route(c.g.position.clone(),tg.clone()).slice(2);scriptCar(c,pts,23);c.keepSpeed=false;}catch(e){c.ai='chaser';}}}
-    if(d2(c.g.position,tg)<13||now-raid.t>35){raid.out=true;c.ai='parked';c.speed=0;const h=c.heading;
-      for(let k=0;k<3;k++){const sx=k-1,e=addPerson('enemy',NPC.crow,c.g.position.x+Math.cos(h)*2.2*(sx||1)+sx,c.g.position.z-Math.sin(h)*2.2*(sx||1));pushOut(e.g.position,0.4);e.hp=e.max=60;e.dmg=6;e.aggro=true;e.aggroR=45;e.range=12;e.nade=k===1||Math.random()<0.3;e.onKO=()=>{give(150);toast('+$150');};raid.crew.push(e);}
-      big('Банда Воронов!','Отбейся от бандитов',2);}
-    return;}
-  const left=raid.crew.filter(e=>!e.ko&&people.includes(e));
-  if(!left.length){radioNews('raid');raid=null;raidT=now+rnd(140,200);toast('Ты отбился от Воронов! +$400');give(400);sfx.cash();return;}
-  if(now-raid.t>150||left.every(e=>d2(e.g.position,WP)>140)){left.forEach(removePerson);raid=null;raidT=now+rnd(140,200);}}
-function updGunFx(){updNades();if(state==='play')updRaid();if(now>muzT&&muzL.intensity>0){muz.visible=false;muzL.intensity=0;muzL.distance=10;muzL.color.set('#ffb347');}
+function updGunFx(){updNades();if(now>muzT&&muzL.intensity>0){muz.visible=false;muzL.intensity=0;muzL.distance=10;muzL.color.set('#ffb347');}
   player.heat=Math.max(0,(player.heat||0)-dt*2.2);player.kick=(player.kick||0)*Math.exp(-dt*9);
   if(player.relT&&(player.relW!==player.cur||player.car))player.relT=0;
   if(player.relT&&now>=player.relT){const w=player.relW;player.mag[w]=Math.min(MAG[w],player.ammo[w]||0);player.relT=0;beep(520,.05,'square',.07);noise(.06,1900,.14);}
