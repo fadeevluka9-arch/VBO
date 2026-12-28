@@ -9137,6 +9137,48 @@ const Q=[['Чем ты занимаешься?',['Вожу пиццу так б�
 ['Ты умеешь готовить?',['Омлет. Иногда он даже съедобный','j'],['Научусь, если ты поможешь','k'],['Зачем? Для этого есть рестораны','b']],
 ['Что ты сделал бы с миллионом?',['Помог бы своим и открыл бы зал','s'],['Часы, машина, вилла. По порядку','b'],['Не знаю. Боюсь, что деньги меня изменят','h']]];
 const RE={2:['Ого, вот это ответ! Мне нравится.','Ха, ты умеешь удивить!','Мне с тобой так легко.','Вот теперь я улыбаюсь.'],1:['Приятно слышать.','Хорошо сказал.','Мне это нравится.'],0:['Понятно.','Ну ладно.','Бывает.'],'-1':['Хм. Я ждала другого.','Как-то не очень.','Странный ответ.'],'-2':['Фу, как грубо!','Ты серьёзно сейчас?','Мне неприятно это слышать.']};
+// свой ответ девушки на каждую фразу Макса, порядок тот же, что в Q
+const RP=[['Ха! Проверю, когда закажу пиццу.','Половина города? А я вот не знала.','Понимаю. Работа не сахар.'],
+['Ого, вот это режим!','У меня с ним та же война!','И кому же ты пишешь?'],
+['Ой, я сейчас покраснею.','Одна вчера украла моё мороженое!','У пирса. Там лучшие закаты.'],
+['И кто там будет мыть полы?','Об этом мечтают почти все. И я.','Ничего, я тоже ещё ищу.'],
+['Волнуешься? Это даже мило.','Смотрю. Скромности маловато!','Думаю, ты просто хорошо прячешься.'],
+['Спой! Только тихонько.','Под такую и я бы побежала.','Старый рок и немного джаза.'],
+['Красиво сказал. Запомню.','Пицца надёжнее судьбы, согласна!','Сам себе хозяин. Уважаю.'],
+['Тогда буду улыбаться чаще.','Спрашивай, секретов у меня мало.','То есть я запасной вариант?!'],
+['Каждый день? Вот это сила воли!','Гантели, наверное, скучают!','Завидуют? Ну-ну.'],
+['Вот тут я полностью согласна.','Чайки умеют давить на жалость!','Кот. Он считает себя главным.'],
+['Тепло и спокойно… Мне подходит.','С тобой любая начнёт ныть.','По утрам? Только после кофе!'],
+['Доверие важнее всего, правда.','Десерт не отдам, даже не проси!','Ревнуют тебя или твои деньги?'],
+['И чаевые себе оставил?','Ладно. Я как-то уснула в кино стоя.','Ясно. Шутить ты не умеешь.'],
+['Часы? Тогда я точно не опоздаю.','Рассвет и кофе… Когда идём?','Вдвоём в зал? Ты меня загоняешь!'],
+['Стыдно? Значит, совесть есть.','Попался! Сразу видно врунишку.','Так. Значит, врал, и много.'],
+['Гонка? Готовься проиграть!','Искупаться и съесть мороженое.','Яхта? А ты умеешь ей управлять?'],
+['Съедобный омлет уже победа!','Договорились, фартук за мной.','А ночью кто тебя накормит?'],
+['Свой зал? Я первая в очереди!','Часы, машина… А я на каком месте?','Хорошо, что ты это понимаешь.']];
+const RO=['Спасибо! Умеешь начать разговор.','Сбежала? Я бы тоже её искала!','Джаз. А ты всегда так знакомишься?','Повезло? Это мы ещё посмотрим.'];
+// вопросы Макса: [вопрос, тон, кому первый ответ, первый ответ, второй ответ]
+const MQ=[['Кем ты мечтала стать в детстве?','a','sport fun','Чемпионкой. Медаль из фольги храню.','Певицей. Соседи были против.'],
+['Что тебя может рассмешить?','j','fun sport','Как люди убегают от чаек!','Неловкие комплименты. Давай!'],
+['Какой день ты бы прожила снова?','k','rom fun','Когда впервые увидела океан.','Выпускной. Какое было платье!'],
+['Что ты сейчас читаешь?','a','smart rom','Детектив. Убийца точно садовник.','Меню. Оно всегда интересное!'],
+['Какой спорт тебе нравится?','s','sport fun','Волейбол на пляже. Сыграем?','Шопинг. Это тоже кардио!'],
+['Каким было бы идеальное свидание?','k','lux smart','Хороший ужин и никаких телефонов.','Гулять до ночи и болтать.'],
+['Ананасы на пицце: да или нет?','j','fun sport','Да! И не осуждай меня.','Нет! Это преступление.'],
+['За что тебя ценят друзья?','a','smart sport','Говорю правду. Даже неприятную.','Всегда приеду, даже ночью.'],
+['Чего ты боишься?','h','lux fun','Пауков. И лифтов. И пауков в лифте.','Остаться одной. Но это секрет.'],
+['Куда бы ты улетела хоть завтра?','b','lux rom','В Париж. Чемодан уже собран!','В горы. Там тихо и нет связи.'],
+['Как прошёл твой день?','a','sport fun','Набегалась и умираю с голоду!','Суматошно. Но сейчас уже лучше.'],
+['Что тебя сегодня порадовало?','k','rom lux','Утром был невероятный рассвет.','Успела на автобус. Впервые!'],
+['Какую еду ты обожаешь?','a','sport smart','Рыбу на гриле с лимоном.','Пасту. Хоть каждый день.'],
+['Какую суперсилу ты бы выбрала?','j','lux rom','Останавливать время. По утрам.','Летать. И никаких пробок!'],
+['Что тебя злит в парнях?','h','smart rom','Когда обещают и не делают.','Когда опаздывают и молчат.'],
+['У тебя есть братья или сёстры?','a','fun rom','Брат. Вечно ест моё печенье.','Сестра. Всё ей расскажу!'],
+['Побежишь со мной утром?','s','sport fun','Побегу. И ждать тебя не стану!','Если потом завтрак, то да.'],
+['Какую машину ты бы выбрала?','b','lux fun','Красную, и чтобы без крыши!','Маленькую. Её легче парковать.']];
+// вопросы не повторяются, пока не кончатся: у каждой девушки свой список уже заданных
+function fresh(g,key,n,N){const all=[...Array(N).keys()];let u=g[key]||(g[key]=[]),L=all.filter(i=>!u.includes(i));if(L.length<n){u=g[key]=u.slice(-6);L=all.filter(i=>!u.includes(i));}for(let i=L.length-1;i>0;i--){const j=rint(0,i);[L[i],L[j]]=[L[j],L[i]];}return L.slice(0,n);}
+const nextQ=g=>{const i=fresh(g,'uq',1,Q.length)[0];g.uq.push(i);return i;},herA=(g,i)=>MQ[i][2].includes(g.tr)?MQ[i][3]:MQ[i][4],heV=(g,i)=>Math.max(.5,TR[g.tr].p[MQ[i][1]]);
 const OPEN=[['Привет! У тебя очень красивая улыбка','k'],['Привет! Ты не видела мою пиццу? Она сбежала','j'],['Привет! Что ты сейчас слушаешь?','a'],['Эй, красотка, тебе повезло меня встретить','b']];
 // ---------- меню ресторана: [блюдо, цена на двоих, уровень 0..4, ккал, белок, сытость, вредная, форма]
 const DISH=[['Вода и хлеб',10,0,160,4,4,0,'water'],['Бургеры с картошкой',120,1,980,30,18,1,'burger'],['Паста с сыром',220,2,820,20,18,1,'pasta'],['Стейк с овощами',1000,3,420,62,40,0,'steak'],['Лобстер и шампанское',2400,4,520,48,38,0,'lob']];
@@ -9238,7 +9280,7 @@ function card(g){const ex=g.st==='ex',a=S.ap,df=g.o.fig.fat-g.f0,q=g.q;let b='';
  <div class="bt">${ex?btn('del','Удалить контакт','no'):`${btn('chat','Написать','',!!q||S.T<(g.ct||0))}${btn('ask:rest','В ресторан','go',!!a)}${date&&date.g===g&&date.m==='walk'?btn('close','Вы гуляете вместе','go'):btn('free','Гулять сейчас','go',!!date||!!call)}${g.dates?btn('ask:walk','Назначить прогулку','',!!a):''}${btn('gift:0','Цветы '+M$(PR.flower),'',player.money<PR.flower||S.T<(g.gt||0))}${btn('gift:1','Букет '+M$(PR.bouquet),'',player.money<PR.bouquet||S.T<(g.gt||0))}${a&&a.i===g.i?btn('map','Показать дорогу'):''}${btn(ui.sure===g.i?'dump':'sure',ui.sure===g.i?'Точно бросить?':'Бросить','no')}`}</div></div>`;}
 const left=h=>h<1?Math.max(1,Math.round(h*60))+' мин':`${Math.floor(h)} ч ${Math.round(h%1*60)} мин`;
 // варианты ответа на её сообщение
-function opts(g,q){if(q.k==='q')return Q[q.n].slice(1).map(a=>({t:a[0],f(){const v=TR[g.tr].p[a[1]];me(g,a[0]);reply(g,pick(RE[v]));add(g,[-7,-3,1,3,5][v+2],1);}}));
+function opts(g,q){if(q.k==='ask')return q.L.map(i=>({t:MQ[i][0],f(){g.um.push(i);me(g,MQ[i][0]);reply(g,herA(g,i));add(g,heV(g,i)*1.5,1);}}));if(q.k==='q')return Q[q.n].slice(1).map((a,i)=>({t:a[0],f(){const v=TR[g.tr].p[a[1]];me(g,a[0]);reply(g,RP[q.n][i]);add(g,[-7,-3,1,3,5][v+2],1);}}));
  if(q.k==='cash')return [{t:`Скинуть ${M$(q.a)}`,dis:player.money<q.a,f(){give(-q.a);sfx.cash();me(g,`Держи, ${M$(q.a)}`);reply(g,pick(['Спасибо! Ты самый лучший!','Ого, так быстро! Обнимаю.','Ты меня выручил, спасибо!']));add(g,g.tr==='lux'?6:4,1);}},{t:'Сейчас не могу, прости',f(){me(g,'Сейчас не могу, прости');reply(g,g.tr==='lux'?'Понятно всё с тобой.':'Ладно, что-нибудь придумаю.');add(g,g.tr==='lux'?-6:-2,1);}},{t:'Я тебе не банкомат',f(){me(g,'Я тебе не банкомат');reply(g,'Вот так, значит?');add(g,-9,1);}}];
  if(q.k==='meet')return [{t:'Да, приду!',dis:!!S.ap,f(){me(g,'Да, приду!');plan(g,q.p,q.w);add(g,2,1);reply(g,`Жду тебя в ${hh(S.ap.t)}: ${PLACES[q.p].n}. Не опаздывай!`);}},{t:'Сегодня не получится',f(){me(g,'Сегодня не получится');reply(g,'Жалко. Тогда в другой раз.');add(g,-3,1);}}];return [];}
 function reply(g,t){g.ms.push({t,h:S.T});if(g.ms.length>24)g.ms.splice(0,g.ms.length-24);ui.down=1;}
@@ -9246,9 +9288,9 @@ function plan(g,p,w){S.ap={i:g.i,p,w,t:S.T+(w==='rest'?rnd(1.6,2.4):rnd(1.2,2))}
 function go(){const a=S.ap;if(a&&!mission){const q=PLACES[a.p];setTarget(V(q.x,0,q.z));tgt=target;}}let tgt=null;
 const ACT={close(){close();},tab(x){ui.tab=x;ui.note='';ui.sure=0;},sel(x){ui.sel=+x;ui.sure=0;},
  nope(){delete pics[deck[0].i];deck.shift();ui.note='';},
- like(){const g=deck.shift();if(busyG()){deck.unshift(g);ui.note='У тебя уже слишком много переписок. Сначала удали кого-нибудь.';return;}if(Math.random()<chance(g)){g.st='match';g.love=clamp(9+(hot().v-ST[g.s].need)*.12,6,16);g.lt=S.T;g.nx=S.T+rnd(3,7);S.g.push(g);const q=rint(0,Q.length-1);g.ms=[{t:`Привет! Мы понравились друг другу. ${Q[q][0]}`,h:S.T}];g.q={k:'q',n:q,x:S.T+30};ui.tab='girls';ui.sel=g.i;ui.note='';sfx.ok();sv();}else{delete pics[g.i];ui.note=`${g.n} пока не ответила взаимностью. Листай дальше.`;}},
+ like(){const g=deck.shift();if(busyG()){deck.unshift(g);ui.note='У тебя уже слишком много переписок. Сначала удали кого-нибудь.';return;}if(Math.random()<chance(g)){g.st='match';g.love=clamp(9+(hot().v-ST[g.s].need)*.12,6,16);g.lt=S.T;g.nx=S.T+rnd(3,7);S.g.push(g);const q=nextQ(g);g.ms=[{t:`Привет! Мы понравились друг другу. ${Q[q][0]}`,h:S.T}];g.q={k:'q',n:q,x:S.T+30};ui.tab='girls';ui.sel=g.i;ui.note='';sfx.ok();sv();}else{delete pics[g.i];ui.note=`${g.n} пока не ответила взаимностью. Листай дальше.`;}},
  ans(x){const g=girl(ui.sel),o=g&&g.q&&opts(g,g.q)[+x];if(!o||o.dis)return;g.q=null;g.lt=S.T;o.f();sv();},
- chat(){const g=girl(ui.sel);g.ct=S.T+1.5;if(g.cold&&Math.random()<.45){me(g,'Привет, как дела?');reply(g,pick(['Занята. Потом.','Угу.','Нормально.']));return;}const q=rint(0,Q.length-1);me(g,pick(['Привет! Как дела?','Думал о тебе. Поболтаем?','Привет! Что делаешь?']));reply(g,Q[q][0]);g.q={k:'q',n:q,x:S.T+12};},
+ chat(){const g=girl(ui.sel);g.ct=S.T+1.5;if(g.cold&&Math.random()<.45){me(g,'Привет, как дела?');reply(g,pick(['Занята. Потом.','Угу.','Нормально.']));return;}if(g.am=!g.am){me(g,'Привет! Можно вопрос?');reply(g,'Конечно, спрашивай!');g.q={k:'ask',L:fresh(g,'um',3,MQ.length),x:S.T+12};return;}const q=nextQ(g);me(g,pick(['Привет! Как дела?','Думал о тебе. Поболтаем?','Привет! Что делаешь?']));reply(g,Q[q][0]);g.q={k:'q',n:q,x:S.T+12};},
  ask(w){const g=girl(ui.sel);if(S.ap)return;me(g,w==='rest'?'Поужинаем вместе?':'Пойдём погуляем?');if(g.love<12){reply(g,'Давай сначала ещё немного поболтаем.');return;}if(S.T<(g.dt||0)){reply(g,'Мы же только что виделись! Давай чуть позже.');return;}if(g.cold&&Math.random()<.5){reply(g,'Сегодня не могу. И завтра, наверное, тоже.');g.dt=S.T+3;return;}plan(g,w==='rest'?'rest':pick(['pier','park','plaza']),w);reply(g,`Давай! Встретимся в ${hh(S.ap.t)}: ${PLACES[S.ap.p].n}.`);},
  free(){const g=girl(ui.sel);if(!g||date||call)return;me(g,'Пойдём гулять прямо сейчас?');if(g.love<12){reply(g,'Давай сначала ещё немного поболтаем.');return;}if(g.cold&&g.love<30&&Math.random()<.4){reply(g,'Сегодня не могу. И завтра, наверное, тоже.');return;}reply(g,'Уже выхожу! Встречай меня.');call={i:g.i,t:now+5};close();toast(player.inside||player.car?`${g.n} идёт к тебе. Встреть её на улице, пешком`:`${g.n} идёт к тебе`);},
  gift(x){const g=girl(ui.sel),c=+x?PR.bouquet:PR.flower;if(player.money<c)return;give(-c);sfx.cash();g.gt=S.T+20;me(g,+x?'Тебе привезут огромный букет':'Отправил тебе цветы');reply(g,+x?'Какая красота! Все соседи завидуют!':'Цветы! Как мило, спасибо!');add(g,(+x?8:3)*(g.tr==='rom'?1.4:1),1);sv();},
@@ -9265,8 +9307,11 @@ function ask(g,q,A,cb){if(A[0].v!=null)pre('max',A.map(a=>a.t));const T=ui.t;exi
 function hush(){dlg=null;if(FUN.on!=='love')document.body.classList.remove('lvd');if(ui)ui.t.classList.add('hide');}
 const later=(m,s,f,nw)=>{m.q=(m.q||[]);m.q.push([m.t+s,f,nw]);};
 function tick(m){if(m.q&&now<vE&&m.q.some(q=>!q[2]&&m.t>=q[0]))for(const q of m.q)if(!q[2])q[0]+=dt;if(m.q)for(let i=0;i<m.q.length;i++)if(m.t>=m.q[i][0]){const f=m.q.splice(i--,1)[0][1];f();if(FUN.M!==m)return;}}
-const deckQ=n=>{const L=Q.map((_,i)=>i).sort(()=>Math.random()-.5);return L.slice(0,n);};
 const ansOf=(g,i)=>Q[i].slice(1).map(a=>({t:a[0],v:TR[g.tr].p[a[1]]}));
+// она спрашивает, Макс отвечает, у неё свой ответ на каждую фразу; cb(v): насколько понравилось, -2..2
+function sheAsk(m,g,cb){const q=nextQ(g),A=ansOf(g,q);say(g,Q[q][0]);later(m,.5,()=>ask(g,Q[q][0],A,i=>{const v=A[i].v;max(A[i].t);pre(lvo(g),[RP[q][i]]);later(m,2.1,()=>{say(g,RP[q][i]);if(Math.abs(v)===2&&Math.random()<.3)later(m,1.8,()=>say(g,pick(RE[v])));later(m,2,()=>later(m,.1,()=>cb(v)));});}),1);}
+// Макс спрашивает сам: три вопроса на выбор
+function heAsk(m,g,cb){const L=fresh(g,'um',3,MQ.length);ask(g,'(Теперь спроси её о чём-нибудь)',L.map(i=>({t:MQ[i][0],v:0})),j=>{const i=L[j],t=herA(g,i);g.um.push(i);max(MQ[i][0]);pre(lvo(g),[t]);later(m,1.8,()=>{say(g,t);later(m,2.1,()=>cb(heV(g,i)));});});}
 // ---------- знакомство на улице
 const okP=p=>p.kind==='ped'&&!p.ko&&!p.inCar&&p.o&&p.o.m&&p.o.m[0]==='f'&&!grey(p.o)&&p.state==='walk'&&!p.role&&!p.jack&&!p.fn&&!p.downT&&!p.gz&&!(p.folk&&p.folk.k!=='item')&&!(p.lvN>now)&&p.g.visible;
 const calm=()=>OW()&&!mission&&!player.inside&&!METRO.on&&!cut.active&&!RB&&!W.level&&!busyRespawn&&!panelOpen&&!player.car&&!player.anim&&!FUN.on&&!MIA.on&&!date;
@@ -9277,12 +9322,12 @@ function meet(){const p=near();if(!p)return false;if(player.cur!=='fists'){toast
  p.fn=()=>{p.spd=0;p.g.position.y=footY(p.g.position.x,p.g.position.z);p.g.rotation.y+=wrapA(a+Math.PI-p.g.rotation.y)*Math.min(1,dt*6);animHuman(p.g,0,p.t,false,spk>now);if(ANM&&ANM.look)ANM.look(p.g.userData,0,-.04,.6);};
  const fin=(ok,t)=>{hush();say(g,t);later(FUN.M,2.6,()=>{FUN.quit();if(ok){g.st='match';g.love=clamp(12+sc*2,8,22);g.lt=S.T;g.nx=S.T+rnd(2,5);g.ms=[{t:'Это '+g.n+', мы познакомились на улице. Напиши мне!',h:S.T}];g.un=1;S.g.push(g);sfx.ok();toast(`${g.n} дала тебе номер`);badge();sv();}else{toast('Не получилось. Бывает');}});};
  const rel=()=>{p.fn=null;p.keep=keep;if(!p.ko&&people.includes(p)){p.state='walk';placeLater(p);}};
- const r1=()=>{const L=deckQ(2);const step=k=>{if(k===2){const c=clamp(chance(g,1)+sc*.09,.02,.93);ask(g,'Ну что, мне пора идти.',[{t:'Дашь свой номер?'},{t:'Просто хорошего дня!'}],i=>{if(i){max('Хорошего дня!');later(FUN.M,1.6,()=>fin(false,'И тебе!'));return;}max('Дашь свой номер?');later(FUN.M,1.7,()=>Math.random()<c?fin(true,pick(['Почему бы и нет. Записывай!','Ладно, ты забавный. Вот номер.','Напиши мне вечером!'])):fin(false,why(g,h)));});return;}
-   const A=ansOf(g,L[k]);ask(g,Q[L[k]][0],A,i=>{max(A[i].t);pre(lvo(g),RE[A[i].v]);sc+=A[i].v;later(FUN.M,2.1,()=>{say(g,pick(RE[A[i].v]));if(sc<=-3)later(FUN.M,1.8,()=>fin(false,'Знаешь, я пойду.'));else later(FUN.M,1.9,()=>step(k+1));});});};step(0);};
+ const r1=()=>{const step=k=>{if(k===2){const c=clamp(chance(g,1)+sc*.09,.02,.93);ask(g,'Ну что, мне пора идти.',[{t:'Дашь свой номер?'},{t:'Просто хорошего дня!'}],i=>{if(i){max('Хорошего дня!');later(FUN.M,1.6,()=>fin(false,'И тебе!'));return;}max('Дашь свой номер?');later(FUN.M,1.7,()=>Math.random()<c?fin(true,pick(['Почему бы и нет. Записывай!','Ладно, ты забавный. Вот номер.','Напиши мне вечером!'])):fin(false,why(g,h)));});return;}
+   const nx=v=>{sc+=k?Math.min(1,v):v;if(sc<=-3)fin(false,'Знаешь, я пойду.');else step(k+1);};(k?heAsk:sheAsk)(FUN.M,g,nx);};step(0);};
  document.body.classList.add('lvd');FUN.begin('love',{pr:()=>'',play(){FUN.info('Знакомство','');if(p.ko||!people.includes(p)){FUN.quit();return;}const k=Math.min(1,dt*6);ppos.x+=(T.x-ppos.x)*k;ppos.z+=(T.z-ppos.z)*k;ppos.y=footY(ppos.x,ppos.z);player.g.rotation.y+=wrapA(a-player.g.rotation.y)*k;animHuman(player.g,0,player.t,false,mspk>now);player.g.userData.gun.visible=false;tick(this);},
   cam(){return two(ppos,p.g.position,mspk>now?1:0,headY(p.g),headY(player.g));},stop(){return true;},end(){hush();rel();}});FUN.M.t=0;
  if(h.s.mask){later(FUN.M,.6,()=>fin(false,'Ой! Почему ты в маске? Не подходи!'));return true;}
- later(FUN.M,.7,()=>ask(g,'(Девушка смотрит на тебя)',OPEN.map(o=>({t:o[0]})),i=>{max(OPEN[i][0]);const v=TR[g.tr].p[OPEN[i][1]];sc+=v;later(FUN.M,2.2,()=>{say(g,v>0?'Привет! А ты интересный.':v?'Ну, привет…':'Привет.');later(FUN.M,1.8,r1);});}));return true;}
+ later(FUN.M,.7,()=>ask(g,'(Девушка смотрит на тебя)',OPEN.map(o=>({t:o[0]})),i=>{max(OPEN[i][0]);const v=TR[g.tr].p[OPEN[i][1]];sc+=v;later(FUN.M,2.2,()=>{say(g,RO[i]);later(FUN.M,1.8,r1);});}));return true;}
 function why(g,h){if(h.over>.3)return 'Извини, но у тебя живот из-под футболки торчит.';if(F.fat>.55&&g.tr==='sport')return 'Прости, мне нравятся спортивные парни.';if(h.s.cloth<.3&&g.s>2)return 'Извини, но так на свидание не одеваются.';if(h.v<ST[g.s].need-15)return 'Ты милый, но не в моём вкусе.';return pick(['Прости, у меня есть парень.','Не сегодня. Пока!','Я не даю номер на улице.']);}
 const _h=V(0,0,0),headY=g=>{const h=g.userData.headG;if(!h)return g.position.y+1.6;h.getWorldPosition(_h);return Math.abs(_h.y-g.position.y-1.2)<.9?_h.y+.1:g.position.y+1.6;};
 // камера через плечо: P Макс, G девушка, who=1 показывает Макса
@@ -9345,7 +9390,7 @@ function endWorld(run){const D=date;date=null;hush();clearPl();if(!D)return;drop
 let call=null;
 function arrive(){const g=girl(call.i);if(!g||g.st==='ex'){call=null;return;}if(now<call.t||!calm()||player.anim)return;call=null;let x=ppos.x,z=ppos.z;for(let k=0;k<30;k++){const a=player.g.rotation.y+Math.PI+(k%2?-1:1)*k*.21,r=13-(k/10|0)*3;x=ppos.x+Math.sin(a)*r;z=ppos.z+Math.cos(a)*r;if(!solid(x,z))break;}
  const D=date={g,p:spawn(g,x,z,Math.atan2(ppos.x-x,ppos.z-z)),m:'walk',w:0,late:0};freeW(D);D.hi=0;}
-function freeW(D){const g=D.g;D.m='walk';D.free=1;D.w=D.wm=0;D.t0=S.T;D.qs=deckQ(5);D.n=S.T-(g.tk==null?-99:g.tk)<3?4:0;D.sp=now+rnd(35,55);D.hi=1;}
+function freeW(D){const g=D.g;D.m='walk';D.free=1;D.w=D.wm=0;D.t0=S.T;D.n=S.T-(g.tk==null?-99:g.tk)<3?4:0;D.sp=now+rnd(35,55);D.hi=1;}
 const WALK=['С тобой хорошо просто идти рядом.','Давай пройдёмся до океана?','Как тут красиво!'];
 function freeUpd(D){const g=D.g,d=d2(D.p.g.position,ppos);if(!D.hi&&d<5&&!player.car){D.hi=1;if(hot().s.mask){say(g,'Ты пришёл на свидание в маске? Серьёзно?');add(g,-2,1);}else say(g,pick(['Привет! Я как раз рядом. Пойдём гулять!','Бегу, бегу! Ну что, куда пойдём?']));toast('Гуляйте сколько хочешь. Подойди к ней: поговорить, поцеловать, выпить пива, покурить');}
  // любовь растёт, пока идёте вместе: до 4 раз за 8 часов
@@ -9401,8 +9446,8 @@ function dinner(D){const g=D.g,p=D.p,h=hot();let pts=0,paid=0,eatT=0,who=0;fade(
   const m=FUN.M;m.t=0;m.wide=2.6;const call=(on)=>{const w=waiter();if(!w)return;const K=[[RX+2.3,RZ+3.7],[RX-.4,RZ+3.7]];w.path=on?K:K.reverse();w.goT=on?{x:TX+1.1,z:TZ+.1,ry:-Math.PI/2}:null;};
   later(m,1.2,()=>{const [v,t]=first(g,h);pts+=v+(D.late?-1.5:0);say(g,D.late?'Ты опоздал!':t);if(D.late)later(m,1.6,()=>say(g,t));call(1);later(m,D.late?5:3.4,order);});
   function order(){const w=waiter();if(w)w.tkT=now+3;bark('wtr','Добрый вечер! Что будете заказывать на двоих?');const mon=player.money;ask({n:'Официант',st:'new'},'Добрый вечер! Что будете заказывать на двоих?',DISH.map(d=>({t:d[0],s:M$(d[1]),dis:mon<d[1]})),i=>{const d=DISH[i],want=g.s-1;paid=d[1];let v=d[2]-want;v=v>=1?2:v===0?1:v===-1?0:-2;v+=({sport:{steak:1,burger:-1},fun:{burger:1,pasta:1},lux:{lob:1,water:-1},rom:{pasta:1,lob:1}}[g.tr]||{})[d[7]]||0;pts+=v;max('Нам, пожалуйста: '+d[0].toLowerCase()+'.');call(0);
-    later(m,2.4,()=>{say(g,v>=2?pick(['Ты знаешь, чем порадовать!','Обожаю это!']):v>0?'Отличный выбор.':v===0?'Ну, можно и это.':i?'Я думала, мы закажем что-то получше.':'Вода и хлеб? Это всё?');later(m,1.8,()=>{plates(d[7]);sfx.ok();m.wide=m.t+2.2;eatT=now+90;FIT.food(d[3],d[4],d[5],d[6]);later(m,2.2,()=>talk(0,deckQ(4)));});});},);}
-  function talk(n,L){if(n===4){bill();return;}const A=ansOf(g,L[n]);say(g,Q[L[n]][0]);later(m,.5,()=>ask(g,Q[L[n]][0],A,i=>{max(A[i].t);pre(lvo(g),RE[A[i].v]);pts+=A[i].v;later(m,2.2,()=>{say(g,pick(RE[A[i].v]));if(pts<=-7){later(m,2.4,()=>{eatT=0;if(paid)give(-Math.min(paid,player.money));paid=0;bad(1);});return;}later(m,2.1,()=>talk(n+1,L));});}),1);}
+    later(m,2.4,()=>{say(g,v>=2?pick(['Ты знаешь, чем порадовать!','Обожаю это!']):v>0?'Отличный выбор.':v===0?'Ну, можно и это.':i?'Я думала, мы закажем что-то получше.':'Вода и хлеб? Это всё?');later(m,1.8,()=>{plates(d[7]);sfx.ok();m.wide=m.t+2.2;eatT=now+90;FIT.food(d[3],d[4],d[5],d[6]);later(m,2.2,()=>talk(0));});});},);}
+  function talk(n){if(n===5){bill();return;}(n%2?heAsk:sheAsk)(m,g,v=>{pts+=n%2?Math.min(1.3,v):v;if(pts<=-6){eatT=0;if(paid)give(-Math.min(paid,player.money));paid=0;bad(1);return;}talk(n+1);});}
   function bill(){eatT=0;const half=Math.ceil(paid/2);bark('wtr','Ваш счёт, пожалуйста.');ask({n:'Официант',st:'new'},`Ваш счёт: ${M$(paid)}.`,[{t:'Я заплачу за нас двоих',s:M$(paid),dis:player.money<paid},{t:'Давай пополам',s:M$(half),dis:player.money<half},{t:'Кажется, я забыл кошелёк…'}],i=>{if(i===0){give(-paid);paid=0;sfx.cash();pts+=1.5;max('Я заплачу за нас двоих.');}else if(i===1){give(-half);paid=0;sfx.cash();pts-=g.tr==='lux'||g.s>3?2:g.tr==='smart'?0:1;max('Давай пополам.');}else{paid=0;pts-=5;max('Кажется, я забыл кошелёк…');}later(m,2.1,()=>{say(g,i===0?'Спасибо, это очень приятно.':i===1?'Хорошо, давай пополам.':'Что?! Мне платить за тебя?');later(m,2.2,end);});});}
   function end(){fade(1);m.wait=1;setTimeout(()=>{fade(0);if(date!==D)return;clearPl();mode='stand';m.wait=0;const was=g.st;m.fin=1;g.dates++;g.ld=S.T;g.bad=0;const ok=pts>=2.5;if(ok){g.st='gf';add(g,Math.min(pts,14)*1.5,'свидание');}else add(g,Math.min(-1,pts*1.2-1),'свидание');if(g.st==='ex'){bad(1);return;}
     say(g,ok?(was==='gf'?pick(['Чудесный вечер, как всегда!','Мне так хорошо с тобой.']):'Мне очень понравилось. Давай ещё встретимся!'):pts>-1?'Спасибо за вечер. Созвонимся… наверное.':'Честно, вечер так себе.');sv();later(m,2.4,()=>bye(m,D,ok));},430);}
@@ -9410,15 +9455,15 @@ function dinner(D){const g=D.g,p=D.p,h=hot();let pts=0,paid=0,eatT=0,who=0;fade(
  }}
 function bye(m,D,ok){const g=D.g;ask(g,'Как попрощаешься?',[{t:'Поцеловать',s:g.love>PR.kiss?'':'любовь меньше 50%'},{t:'Обнять'},{t:'Сказать «Пока!»'},{t:'Пойдём ещё погуляем?',dis:!ok}],i=>{const fin=()=>{if(FUN.M!==m)return;toast(ok?`${g.n}: любовь ${Math.round(g.love)}%. Новую встречу назначай в «Искре»`:`${g.n}: любовь ${Math.round(g.love)}%`);g.dt=S.T+5;g.nx=S.T+rnd(4,8);sv();FUN.quit();};if(i===0)kissTry(m,g,fin);else if(i===1)hugTry(m,g,fin);else if(i===3){max('Пойдём ещё погуляем?');later(m,1.8,()=>{say(g,'С радостью! Пойдём.');later(m,1.5,()=>{g.dt=S.T+5;g.nx=S.T+rnd(4,8);sv();m.keep=1;FUN.quit();freeW(D);toast('Гуляйте сколько хочешь');});});}else{max('Пока! Пиши мне.');later(m,1.8,()=>{say(g,'Пока, Макс!');later(m,1.5,fin);});}});}
 // ---------- прогулка: F рядом с ней открывает разговор
-function stroll(D){D.m='walk';D.n=0;D.w=0;D.t0=S.T;D.qs=deckQ(5);S.ap=null;if(target===tgt)setTarget(null);const h=hot(),[v,t]=first(D.g,h);say(D.g,D.late?'Наконец-то! Я уже думала, ты не придёшь.':t);add(D.g,clamp(v,-2,2)+(D.late?-2:0),1);toast('Гуляйте вместе. Рядом с ней: поговорить, обнять, поцеловать');}
+function stroll(D){D.m='walk';D.n=0;D.w=0;D.t0=S.T;S.ap=null;if(target===tgt)setTarget(null);const h=hot(),[v,t]=first(D.g,h);say(D.g,D.late?'Наконец-то! Я уже думала, ты не придёшь.':t);add(D.g,clamp(v,-2,2)+(D.late?-2:0),1);toast('Гуляйте вместе. Рядом с ней: поговорить, обнять, поцеловать');}
 function side(D){const g=D.g,p=D.p,a=Math.atan2(p.g.position.x-ppos.x,p.g.position.z-ppos.z),P={x:ppos.x,y:footY(ppos.x,ppos.z),z:ppos.z,a,h:g.o.fig.h};D.pose=1;hush();
  // где рядом свободно, туда и ставим камеру
  const S1=[1,-1].map(s=>{for(let r=2.4;r>.7;r-=.4)if(!solid(P.x+Math.sin(a)*.4+Math.cos(a)*r*s,P.z+Math.cos(a)*.4-Math.sin(a)*r*s))return r*s;return .7*s;}).sort((x,y)=>Math.abs(y)-Math.abs(x))[0];
  document.body.classList.add('lvd');FUN.begin('love',{pr:()=>'',stop(){return true;},play(){FUN.info('Прогулка',`${g.n} · любовь ${Math.round(g.love)}%`);const k=duStep(this);tick(this);if(date!==D||FUN.M!==this)return;duo(P,p.g,k,this.du&&this.du.kiss);togStep(this,player.g.userData,p.g.userData);},cam(){const x=P.x+Math.sin(a)*.42,z=P.z+Math.cos(a)*.42,r=this.du?S1*.74:S1;return {p:V(x+Math.cos(a)*r,P.y+1.62,z-Math.sin(a)*r),l:V(x,P.y+1.38,z),f:46,k:5};},end(){hush();D.pose=0;if(this.tg)handProp(player.g.userData,null);p.g.userData.key='';ppos.y=footY(ppos.x,ppos.z);}});const m=FUN.M;m.t=0;
  const back=()=>{if(FUN.M===m)menu();},go3=()=>{if(FUN.M===m)FUN.quit();};
- function menu(){if(g.st==='ex'){endWorld();return;}if(D.free&&D.n>=4&&S.T-(g.tk==null?-99:g.tk)>3){D.n=0;D.qs=deckQ(5);}const A=[],o=(t,f,s,dis)=>A.push({t,f,s,dis});
+ function menu(){if(g.st==='ex'){endWorld();return;}if(D.free&&D.n>=4&&S.T-(g.tk==null?-99:g.tk)>3){D.n=0;}const A=[],o=(t,f,s,dis)=>A.push({t,f,s,dis});
   const tg=(k,t,no)=>{const l=likes(g,k),n=stock(k),mine=D.hd&&D.hd.k===k,ok=n>=2-open1(k)-(mine?1:0);o(t,()=>togTry(m,D,k,back,go3),!l?no:ok?'есть '+(n+open1(k)):'нужно 2, есть '+(n+open1(k)),METRO.on||l&&!ok);};
-  o('Поговорить',()=>{const q=D.qs[D.n++],A=ansOf(g,q);if(D.free)g.tk=S.T;say(g,Q[q][0]);later(m,.5,()=>ask(g,Q[q][0],A,j=>{max(A[j].t);pre(lvo(g),RE[A[j].v]);later(m,2,()=>{say(g,pick(RE[A[j].v]));add(g,A[j].v*1.7,1);later(m,1.9,back);});}),1);},D.n>=4?'позже':'',D.n>=4);
+  o('Поговорить',()=>{D.n++;if(D.free)g.tk=S.T;const her=()=>sheAsk(m,g,v=>{add(g,v*1.6,1);if(g.st==='ex')back();else later(m,.3,D.n%2?his:back);}),his=()=>heAsk(m,g,v=>{add(g,v*1.2,1);later(m,.3,D.n%2?back:her);});(D.n%2?her:his)();},D.n>=4?'позже':'',D.n>=4);
   o('Поцеловать',()=>kissTry(m,g,back),g.love>PR.kiss?'':'меньше 50%');o('Обнять',()=>hugTry(m,g,back));
   o('Подарить цветы',()=>{D.fl=1;give(-PR.flower);sfx.cash();max('Это тебе!');later(m,1.5,()=>{say(g,'Какие красивые! Спасибо!');add(g,g.tr==='rom'?4:3,'цветы');later(m,1.8,back);});},M$(PR.flower),player.money<PR.flower||D.fl||D.free&&S.T-(g.fl==null?-99:g.fl)<12);
   const f0=A[3].f;A[3].f=()=>{g.fl=S.T;f0();};tg('beer','Выпить пива вместе','не пьёт пиво');tg('cig','Покурить вместе','не курит');
@@ -9459,7 +9504,7 @@ function upd(){if(!ui&&$('bVoice')&&CITY.kit)mkUI();if(!G&&CITY.kit&&METRO.kit)b
  ride();
  if((sm-=dt)>0)return;sm=1;if(FUN.on||cut.active)return;
  // сообщения, забытые ответы, охлаждение
- const L=act_();for(const g of L){if(g.q&&S.T>g.q.x){const k=g.q.k;g.q=null;g.bad++;if(g.bad>=4){leave(g,'Ты всё время меня игнорируешь. Прощай.');continue;}msg(g,pick(['Ты меня игнорируешь?','Мог бы и ответить…','Понятно. Тебе всё равно.']));add(g,k==='cash'?-3:-5,1);sv();}}
+ const L=act_();for(const g of L){if(g.q&&S.T>g.q.x){const k=g.q.k;g.q=null;if(k==='ask')continue;g.bad++;if(g.bad>=4){leave(g,'Ты всё время меня игнорируешь. Прощай.');continue;}msg(g,pick(['Ты меня игнорируешь?','Мог бы и ответить…','Понятно. Тебе всё равно.']));add(g,k==='cash'?-3:-5,1);sv();}}
  if(S.T>=(S.gm||0)){const g=L.find(g=>g.nx<=S.T&&!g.q&&!(a&&a.i===g.i)&&!(date&&date.g===g));if(g){wr(g);S.gm=S.T+2.5;}}
  if(F.day!==S.day){const n=S.day?Math.min(3,F.day-S.day):0;S.day=F.day;for(let i=0;i<n;i++)for(const g of L)if(g.st!=='ex')daily(g);sv();}
  if((hm-=1)<0){hm=2;badge();}}
@@ -9467,7 +9512,7 @@ function upd(){if(!ui&&$('bVoice')&&CITY.kit)mkUI();if(!G&&CITY.kit&&METRO.kit)b
 function wr(g){const n=act_().length;g.nx=S.T+rnd(9,16)*(.7+.25*n)*(g.cold?2:1);const r=Math.random(),lv=g.love;
  if(!S.ap&&!g.cold&&lv>14&&r<.32&&S.T>(g.dt||0)){const w=g.dates&&Math.random()<.6?'walk':'rest',p=w==='rest'?'rest':pick(['pier','park','plaza']);msg(g,w==='rest'?'Поужинаем сегодня вместе?':`Хочу погулять с тобой! ${PLACES[p].n}, придёшь?`,{k:'meet',p,w});return;}
  if(g.dates&&lv>18&&S.T-(g.ca||-99)>30&&r<.32+(g.tr==='lux'?.38:.2)){const [a,b]=ST[g.s].ask;let c=rnd(a,b);c=Math.max(20,Math.round(Math.min(c,Math.max(a*.5,player.money*.08))/10)*10);g.ca=S.T;msg(g,pick([`Скинешь ${M$(c)}? Хочу купить новое платье`,`Мне не хватает ${M$(c)} до зарплаты. Поможешь?`,`Телефон сломался, на ремонт надо ${M$(c)}. Выручишь?`]),{k:'cash',a:c});return;}
- const q=rint(0,Q.length-1);msg(g,(lv>50?pick(['Скучаю. ','Думаю о тебе. ','']):'')+Q[q][0],{k:'q',n:q});}
+ const q=nextQ(g);msg(g,(lv>50?pick(['Скучаю. ','Думаю о тебе. ','']):'')+Q[q][0],{k:'q',n:q});}
 // раз в день: вес девушки, как давно виделись, не запустил ли себя Макс
 function daily(g){const h=hot(),q=ST[g.s];if(g.dr==null||Math.random()<.2)g.dr=rnd(-.03,.045);const f=g.o.fig.fat,s=g.s;figure(g,g.dr);if(Math.abs(g.o.fig.fat-(g.fs==null?g.f0:g.fs))>.13&&!g.q&&g.st==='gf'){const up=g.o.fig.fat>(g.fs==null?g.f0:g.fs);g.fs=g.o.fig.fat;msg(g,up?'Кажется, я немного поправилась. Заметно?':'Я похудела! Видно?',{k:'fat',up});}
  if(S.T-(g.ld==null?g.lt:g.ld)>72&&g.st==='gf'){add(g,-5,1);if(!g.q&&g.st!=='ex')msg(g,'Мы так давно не виделись. Ты вообще хочешь встретиться?');}else if(S.T-g.lt>30)add(g,-3,1);
@@ -9476,7 +9521,7 @@ function daily(g){const h=hot(),q=ST[g.s];if(g.dr==null||Math.random()<.2)g.dr=r
 // ---------- сохранение
 const data=()=>({T:+S.T.toFixed(2),g:S.g.map(g=>Object.assign({},g)),ap:S.ap,id:S.id,day:S.day,gm:S.gm||0});
 function load(d){if(date)endWorld();call=null;for(const k in pics)delete pics[k];deck=[];abs=null;S=S0();if(d&&Array.isArray(d.g)){Object.assign(S,d);S.g=d.g.filter(g=>g&&g.o&&g.o.fig&&g.n).map(g=>Object.assign({ms:[],un:0,bad:0,love:0,dates:0,s:1,tr:'fun'},g)).map(g=>habit(g,hsh(g.i+.37),hsh(g.i*3.1+7)));}LV.forEach((k,i)=>VOX[k]=VOX[k]||{n:'Девушка',p:[1.35,1.5,1.2][i],r:1.02,c:'#ff9ea1'});VOX.wtr=VOX.wtr||{n:'Официант',p:.9,r:1,c:'#e9c46a'};if(ui)badge();}
-return{get S(){return S;},get date(){return date;},ST,PR,PLACES,DISH,hot,stOf,mk,shot,add,open,close,upd,prompt,act,street,meet,load,data,girl,figure,daily,wr,get ui(){return ui;},get G(){return G;},pos:{x:RX+10,z:RZ},get call(){return call;},habit,get gm(){const a=S.ap;return a;},DESK,KS,duo};})();
+return{get S(){return S;},get date(){return date;},ST,PR,PLACES,DISH,hot,stOf,mk,shot,add,open,close,upd,prompt,act,street,meet,load,data,girl,figure,daily,wr,get ui(){return ui;},get G(){return G;},pos:{x:RX+10,z:RZ},get call(){return call;},habit,Q,RP,RO,MQ,fresh,get gm(){const a=S.ap;return a;},DESK,KS,duo};})();
 // ===== конец свиданий =====
 
 // ===== гардероб: одежда, шапки, очки, маски, часы, причёски, магазины =====
