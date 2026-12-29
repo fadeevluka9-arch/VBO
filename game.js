@@ -2689,7 +2689,7 @@ function updRider(c){const need=c.driver&&c!==player.car&&!c.hold&&!c.burnt&&c.a
   g.position.set(0,m?RIDE.y:PRP.ok?RS.y:.27,-(m?RIDE.z:PRP.ok?RS.z:.54));
   const w=wrapA(c.heading-(c.rh==null?c.heading:c.rh))/Math.max(dt,.001);c.rh=c.heading;c.rl=(c.rl||0)+(clamp(w*.25,-.3,.3)-(c.rl||0))*Math.min(1,dt*4);g.userData.rs=-c.rl*.5;poseRide(g,m);g.userData.headG.rotation.y+=c.rl;}
 function dropRider(c){c.g.remove(c.rider);PPL.dispose(c.rider);c.rider=null;}
-function removeCar(c){if(c.rider)dropRider(c);if(c.jack&&c.jack.jack&&c.jack.jack.t<0)removePerson(c.jack);scene.remove(c.g);const i=cars.indexOf(c);if(i>=0)cars.splice(i,1);}
+function removeCar(c){c.g.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.type==='PlaneGeometry')o.geometry.dispose();});if(c.rider)dropRider(c);if(c.jack&&c.jack.jack&&c.jack.jack.t<0)removePerson(c.jack);scene.remove(c.g);const i=cars.indexOf(c);if(i>=0)cars.splice(i,1);}
 const carDesc=c=>c.type==='police'?'полицейская машина':`${c.colName} ${c.T.name}`;
 // тяга: у старта держит сцепление шин, дальше мощность делится на скорость, наверху мешает воздух
 const GEARS={scooter:1,moto:6,sport:6,truck:7,bus:6,van:5};
@@ -3945,7 +3945,7 @@ const STORY=[
   ]);
 }},
 {name:'Подозрительная посылка',run:async m=>{
-  const dest=LAX.proj(GENA).pt.clone();m.noCrime=true;
+  const dest=LAX.proj(GENA).pt.clone();if(W.level>=2){setTarget(null);objective('Сначала оторвись от полиции: с ней к Гене нельзя!');await until(()=>W.level<2);}m.noCrime=true;
   deadline(240,'Посылка не доставлена вовремя.');
   m.watch=()=>{if(W.level>=2)failMission('Полиция заметила посылку!');};
   const d0=Math.max(150,d2(WP,dest));
