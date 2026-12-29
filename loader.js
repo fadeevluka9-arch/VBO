@@ -19,7 +19,8 @@
     const h = new Uint8Array(await crypto.subtle.digest('SHA-256', buf));
     return [...h.slice(0, 4)].map(x => x.toString(16).padStart(2, '0')).join('') === v;
   };
-  async function download(path, tries, step, keep = true) {
+  // soft: код игры могли поправить прямо в репозитории, тогда метка не сойдётся — берём как есть, но не запоминаем
+  async function download(path, tries, step, soft) {
     for (let n = 1; ; n++) {
       try {
         if (step) step(0);
@@ -36,10 +37,9 @@
           }
           buf = await new Blob(parts).arrayBuffer();
         } else buf = await r.arrayBuffer();
-        if (keep) {
-          if (!await right(path, buf)) throw new Error(path + ': файл повреждён');
-          await store(path, buf);
-        }
+        const ok = await right(path, buf);
+        if (!ok && !(soft && n > 1)) throw new Error(path + ': файл повреждён');
+        if (ok) await store(path, buf);
         return buf;
       } catch (e) {
         if (n >= tries) throw e;
@@ -47,7 +47,7 @@
       }
     }
   }
-  const take = async (path, tries, step) => await stored(path) || download(path, tries, step);
+  const take = async (path, tries, step, soft) => await stored(path) || download(path, tries, step, soft);
 
   // ---------- распаковка (пара к pack.py)
   function lzma(src, outSize) {
@@ -135,17 +135,52 @@
     return new Uint8Array(a.buffer);
   }
   const text64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
+  // .bin -> готовый JSON (байтами, чтобы передать из рабочего потока без копирования)
   function unpack(buf, rawSize) {
     const u = lzma(new Uint8Array(buf), rawSize), n = new DataView(u.buffer).getUint32(0, true);
     const { d, b } = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + n))), S = [];
     for (let i = 0, p = 4 + n; i < b.length; i += 5) { S[b[i]] = text64(restore(u.subarray(p, p + b[i + 4]), b[i + 1], b[i + 2], b[i + 3])); p += b[i + 4]; }
     const walk = o => {
-      if (typeof o === 'string') return o[0] === '\u0001' ? S[+o.slice(1)] : o[0] === '\u0002' ? LITE[o.slice(1)] : o;
+      if (typeof o === 'string') return o[0] === '\u0001' ? S[+o.slice(1)] : o;
       if (o && typeof o === 'object') for (const k in o) o[k] = walk(o[k]);
       return o;
     };
-    return walk(d);
+    return new TextEncoder().encode(JSON.stringify(walk(d))).buffer;
   }
+  // Распаковка идёт в двух рабочих потоках, пока качается остальное; если их нет — прямо здесь
+  let hands = [], turn = 0;
+  const asks = new Map();
+  try {
+    const u = URL.createObjectURL(new Blob([lzma, restore, 'const text64=' + text64, unpack,
+      'onmessage=e=>{const [id,b,n]=e.data;try{const r=unpack(b,n);postMessage([id,r],[r]);}catch(x){postMessage([id,null]);}}'].join('\n'), { type: 'text/javascript' }));
+    for (let i = 0; i < 2; i++) {
+      const w = new Worker(u);
+      w.onmessage = e => { const f = asks.get(e.data[0]); asks.delete(e.data[0]); f(e.data[1]); };
+      w.onerror = () => { hands = []; for (const f of asks.values()) f(null); asks.clear(); };
+      hands.push(w);
+    }
+  } catch (e) { hands = []; }
+  const unpackAway = (buf, rawSize) => new Promise(ok => {
+    if (!hands.length) return ok(null);
+    const id = ++turn;
+    asks.set(id, ok);
+    hands[id % hands.length].postMessage([id, buf, rawSize]);
+  }).then(r => r || unpack(buf, rawSize));
+  // Распакованное хранится в телефоне вместо .bin: в следующий раз распаковывать не нужно
+  const open = path => path + '&json';
+  const parse = b => JSON.parse(new TextDecoder().decode(b));
+  async function data(f, tries, step) {
+    const ready = await stored(open(f.path));
+    if (ready) try { return parse(ready); } catch (e) {}
+    const text = await unpackAway(await take(f.path, tries, step), f.raw), d = parse(text);
+    if (box) store(open(f.path), text).then(() => box.delete(full(f.path))).catch(() => {});
+    return d;
+  }
+  const paint = o => { // ссылки на картинки -> сами картинки
+    if (typeof o === 'string') return o[0] === '\u0002' ? LITE[o.slice(1)] : o;
+    if (o && typeof o === 'object') for (const k in o) { const v = o[k]; if (typeof v === 'object' || typeof v === 'string' && v[0] === '\u0002') o[k] = paint(v); }
+    return o;
+  };
 
   // ---------- картинки: игра получает мелкую, а когда приходит чёткая, та же картинка перезагружается сама
   let LITE = {};
@@ -175,30 +210,30 @@
     $('ldTxt').textContent = 'Загружаем игру: ' + mb(n) + ' из ' + mb(total) + ' МБ';
   };
   show();
-  const raw = [];
+  const raw = [], sets = [];
   let next = 0;
-  const listP = take(G.list, 6).then(b => JSON.parse(new TextDecoder().decode(b)));
+  const listP = take(G.list, 6).then(parse);
   listP.catch(() => {});
   const worker = async () => {
     while (next < all.length) {
       const i = next++, f = all[i];
       // код сервер отдаёт сжатым, а считаем мы уже распакованные байты: f.k переводит одно в другое
-      const step = n => { got[i] = Math.min(f.size, n * (f.k || 1)); show(); };
-      raw[i] = f.code ? await download(f.path, 6, step, false) : await take(f.path, 6, step);
+      let here;
+      const step = n => { got[i] = Math.min(f.size, n * (f.k || 1)); show(); if (n && got[i] >= f.size * .999) here(); };
+      const p = new Promise(r => { here = r; });
+      const job = f.code ? take(f.path, 6, step, true) : data(f, 6, step);
+      if (f.code) raw[i] = await job;
+      else { sets[i] = job; job.catch(() => {}); await Promise.race([p, job]); } // файл скачан: распакуется сам, качаем следующий
       got[i] = f.size; show();
     }
   };
   await Promise.all([worker(), worker(), worker()]);
   const list = await listP; // {tx:{файл:адрес}, vo:{ключ:метка}, order:[ключи]}
   $('ldTxt').textContent = 'Распаковываем…';
-  await wait(30);
-  for (let i = code.length; i < all.length; i++) { // первым в списке стоит LITE
-    const f = all[i], d = unpack(raw[i], f.raw);
-    if (f.name === 'LITE') { LITE = d; for (const k in d) sharp.set(d[k], { path: list.tx[k], url: null, im: [] }); }
-    else window[f.name] = d;
-    raw[i] = null;
-    await wait(0);
-  }
+  const done0 = await Promise.all(sets.slice(code.length));
+  LITE = done0[0]; // первым в списке стоит LITE
+  for (const k in LITE) sharp.set(LITE[k], { path: list.tx[k], url: null, im: [] });
+  for (let i = 1; i < done0.length; i++) window[G.start[i].name] = paint(done0[i]);
   // что уже лежит в телефоне, показываем чётким сразу
   await Promise.all([...sharp.values()].map(async h => { const b = await stored(h.path); if (b) ready(h, b); }));
 
@@ -206,8 +241,7 @@
   const late = {};
   for (const f of G.late) {
     let p = null;
-    late[f.name] = () => p || (p = take(f.path, 4).then(b => window[f.name] = unpack(b, f.raw)).catch(e => { p = null; throw e; }));
-    if (box && await box.match(full(f.path)).catch(() => null)) await late[f.name]().catch(() => {});
+    late[f.name] = () => p || (p = data(f, 4).then(d => window[f.name] = paint(d)).catch(e => { p = null; throw e; }));
   }
   window.GAME_LATE = name => late[name]();
 
@@ -245,7 +279,8 @@
   // ---------- фоновая догрузка
   while (!window.LDOK) await wait(500);
   const jobs = [];
-  for (const f of G.late) if (!window[f.name]) jobs.push(late[f.name]);
+  // только скачать: распакует их игра, когда понадобятся, чтобы зря не занимать память
+  if (box) for (const f of G.late) jobs.push(async () => { if (!window[f.name] && !await box.match(full(open(f.path)))) await take(f.path, 4); });
   for (const h of sharp.values()) if (!h.url) jobs.push(async () => { if (!h.url) ready(h, await take(h.path, 4)); });
   const texJobs = jobs.length;
   if (box) {
@@ -272,7 +307,7 @@
   note.remove();
   // старые версии файлов больше не нужны
   if (box && !missed) try {
-    const need = new Set([G.list, ...G.start.map(f => f.path), ...G.late.map(f => f.path), ...Object.values(list.tx), ...list.order.map(voPath)].map(full));
+    const need = new Set([G.list, ...code.map(f => f.path), ...G.start.map(f => open(f.path)), ...G.late.flatMap(f => [f.path, open(f.path)]), ...Object.values(list.tx), ...list.order.map(voPath)].map(full));
     for (const r of await box.keys()) if (!need.has(r.url)) await box.delete(r);
   } catch (e) {}
   window.GAME_ALL = missed ? 2 : 1;

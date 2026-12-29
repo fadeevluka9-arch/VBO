@@ -12239,7 +12239,7 @@ $('bCont').onclick=()=>{const d=loadData();if(d)startGame(d);};
 
 // ---------- BOOT ----------
 const TIPS=['Совет: держи Пробел в машине, чтобы войти в занос','Совет: переоденься (держи C 5 секунд), чтобы полиция тебя не узнала','Совет: трамплины отмечены на карте оранжевыми треугольниками','Совет: R — перезарядка оружия','Совет: машина сносит фонари, лавочки и гидранты!','Совет: за прыжки с трамплинов дают деньги','Совет: в кровати дома и в мотеле игра сохраняется','Совет: банк снова привозит деньги через два дня','Совет: за жильё и свет надо платить, счета есть в паузе'];
-async function boot(){const t0=performance.now();const LD=7000;let ai=rint(0,ADS.length-1);
+async function boot(){const t0=performance.now();const LD=1200;let ai=rint(0,ADS.length-1);
   const showAd=()=>{try{$('ldAd').src=adURL(ai%ADS.length,640,320);$('ldAd2').src=adURL((ai+3)%ADS.length,400,100);$('ldAd3').src=adURL((ai+5)%ADS.length,400,100);$('ldTip').textContent=pick(TIPS);ai++;}catch(e){}};
   try{await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]);}catch(e){}
   showAd();const adI=setInterval(showAd,2500);const barI=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/LD);$('ldBar').style.width=(k*100).toFixed(0)+'%';$('ldTxt').textContent=k<0.4?'Строим Венис-Бич…':k<0.75?'Заводим машины…':k<1?'Печём пиццу…':'Готово!';},80);
