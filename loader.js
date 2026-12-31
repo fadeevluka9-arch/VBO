@@ -1,8 +1,8 @@
-// Загрузка игры с сайта. Сначала качается только нужное для старта (модели, код, мелкие картинки),
-// чёткие картинки и голоса догружаются, когда играть уже можно.
+// Загрузка игры с сайта. Сначала качается только главное (код, город, Макс, упрощённые машины, мелкие картинки).
+// Когда играть уже можно, догружаются по очереди: люди, подробные машины, вещи в комнатах (parts), чёткие картинки, голоса.
 // Всё скачанное лежит в памяти телефона (Cache API): в следующий раз качаются только изменившиеся файлы.
 (async () => {
-  const G = window.GAME_FILES; // {list, start:[{name,path,size,raw}], late:[...], code:[{path,size}]}
+  const G = window.GAME_FILES; // {list, start:[{name,path,size,raw}], late:[...], parts:[...], code:[{path,size,raw}]}
   const $ = id => document.getElementById(id);
   const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -19,8 +19,7 @@
     const h = new Uint8Array(await crypto.subtle.digest('SHA-256', buf));
     return [...h.slice(0, 4)].map(x => x.toString(16).padStart(2, '0')).join('') === v;
   };
-  // soft: код игры могли поправить прямо в репозитории, тогда метка не сойдётся — берём как есть, но не запоминаем
-  async function download(path, tries, step, soft) {
+  async function download(path, tries, step) {
     for (let n = 1; ; n++) {
       try {
         if (step) step(0);
@@ -37,9 +36,8 @@
           }
           buf = await new Blob(parts).arrayBuffer();
         } else buf = await r.arrayBuffer();
-        const ok = await right(path, buf);
-        if (!ok && !(soft && n > 1)) throw new Error(path + ': файл повреждён');
-        if (ok) await store(path, buf);
+        if (!await right(path, buf)) throw new Error(path + ': файл повреждён');
+        await store(path, buf);
         return buf;
       } catch (e) {
         if (n >= tries) throw e;
@@ -47,7 +45,7 @@
       }
     }
   }
-  const take = async (path, tries, step, soft) => await stored(path) || download(path, tries, step, soft);
+  const take = async (path, tries, step) => await stored(path) || download(path, tries, step);
 
   // ---------- распаковка (пара к pack.py)
   function lzma(src, outSize) {
@@ -136,8 +134,10 @@
   }
   const text64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); };
   // .bin -> готовый JSON (байтами, чтобы передать из рабочего потока без копирования)
-  function unpack(buf, rawSize) {
-    const u = lzma(new Uint8Array(buf), rawSize), n = new DataView(u.buffer).getUint32(0, true);
+  function unpack(buf, rawSize, asIs) {
+    const u = lzma(new Uint8Array(buf), rawSize);
+    if (asIs) return u.buffer; // код
+    const n = new DataView(u.buffer).getUint32(0, true);
     const { d, b } = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + n))), S = [];
     for (let i = 0, p = 4 + n; i < b.length; i += 5) { S[b[i]] = text64(restore(u.subarray(p, p + b[i + 4]), b[i + 1], b[i + 2], b[i + 3])); p += b[i + 4]; }
     const walk = o => {
@@ -152,7 +152,7 @@
   const asks = new Map();
   try {
     const u = URL.createObjectURL(new Blob([lzma, restore, 'const text64=' + text64, unpack,
-      'onmessage=e=>{const [id,b,n]=e.data;try{const r=unpack(b,n);postMessage([id,r],[r]);}catch(x){postMessage([id,null]);}}'].join('\n'), { type: 'text/javascript' }));
+      'onmessage=e=>{const [id,b,n,s]=e.data;try{const r=unpack(b,n,s);postMessage([id,r],[r]);}catch(x){postMessage([id,null]);}}'].join('\n'), { type: 'text/javascript' }));
     for (let i = 0; i < 2; i++) {
       const w = new Worker(u);
       w.onmessage = e => { const f = asks.get(e.data[0]); asks.delete(e.data[0]); f(e.data[1]); };
@@ -160,19 +160,19 @@
       hands.push(w);
     }
   } catch (e) { hands = []; }
-  const unpackAway = (buf, rawSize) => new Promise(ok => {
+  const unpackAway = (buf, rawSize, asIs) => new Promise(ok => {
     if (!hands.length) return ok(null);
     const id = ++turn;
     asks.set(id, ok);
-    hands[id % hands.length].postMessage([id, buf, rawSize]);
-  }).then(r => r || unpack(buf, rawSize));
+    hands[id % hands.length].postMessage([id, buf, rawSize, asIs]);
+  }).then(r => r || unpack(buf, rawSize, asIs));
   // Распакованное хранится в телефоне вместо .bin: в следующий раз распаковывать не нужно
   const open = path => path + '&json';
   const parse = b => JSON.parse(new TextDecoder().decode(b));
   async function data(f, tries, step) {
     const ready = await stored(open(f.path));
-    if (ready) try { return parse(ready); } catch (e) {}
-    const text = await unpackAway(await take(f.path, tries, step), f.raw), d = parse(text);
+    if (ready) try { return f.code ? ready : parse(ready); } catch (e) {}
+    const text = await unpackAway(await take(f.path, tries, step), f.raw, f.code), d = f.code ? text : parse(text);
     if (box) store(open(f.path), text).then(() => box.delete(full(f.path))).catch(() => {});
     return d;
   }
@@ -210,27 +210,26 @@
     $('ldTxt').textContent = 'Загружаем игру: ' + mb(n) + ' из ' + mb(total) + ' МБ';
   };
   show();
-  const raw = [], sets = [];
+  const sets = [];
   let next = 0;
   const listP = take(G.list, 6).then(parse);
   listP.catch(() => {});
   const worker = async () => {
     while (next < all.length) {
       const i = next++, f = all[i];
-      // код сервер отдаёт сжатым, а считаем мы уже распакованные байты: f.k переводит одно в другое
       let here;
-      const step = n => { got[i] = Math.min(f.size, n * (f.k || 1)); show(); if (n && got[i] >= f.size * .999) here(); };
+      const step = n => { got[i] = Math.min(f.size, n); show(); if (n && got[i] >= f.size) here(); };
       const p = new Promise(r => { here = r; });
-      const job = f.code ? take(f.path, 6, step, true) : data(f, 6, step);
-      if (f.code) raw[i] = await job;
-      else { sets[i] = job; job.catch(() => {}); await Promise.race([p, job]); } // файл скачан: распакуется сам, качаем следующий
+      const job = sets[i] = data(f, 6, step);
+      job.catch(() => {});
+      await Promise.race([p, job]); // файл скачан: распакуется сам, качаем следующий
       got[i] = f.size; show();
     }
   };
   await Promise.all([worker(), worker(), worker()]);
   const list = await listP; // {tx:{файл:адрес}, vo:{ключ:метка}, order:[ключи]}
   $('ldTxt').textContent = 'Распаковываем…';
-  const done0 = await Promise.all(sets.slice(code.length));
+  const done0 = await Promise.all(sets.splice(code.length));
   LITE = done0[0]; // первым в списке стоит LITE
   for (const k in LITE) sharp.set(LITE[k], { path: list.tx[k], url: null, im: [] });
   for (let i = 1; i < done0.length; i++) window[G.start[i].name] = paint(done0[i]);
@@ -274,15 +273,27 @@
   });
   // вывески рисуются этими шрифтами один раз, поэтому ждём их до старта
   await Promise.race([wait(15000), Promise.all(['400 20px Rubik', '600 20px Rubik', '800 20px Rubik', '20px "Russo One"'].map(f => document.fonts.load(f, 'ПиццаPizza'))).catch(() => {})]);
-  for (let i = 0; i < code.length; i++) { await run(raw[i], code[i].path); raw[i] = null; }
+  for (let i = 0; i < code.length; i++) { await run(await sets[i], code[i].path); sets[i] = null; }
 
   // ---------- фоновая догрузка
-  while (!window.LDOK) await wait(500);
-  const jobs = [];
+  while (!window.LDOK) await wait(200);
+  let missed = 0;
+  const jobs = [], parts = [...G.parts];
+  // игра просит модель, которая уже рядом: ставим её в начало очереди
+  window.GAME_WANT = name => { const i = parts.findIndex(f => f.name === name); if (i > 0) parts.unshift(...parts.splice(i, 1)); };
+  const part = async () => {
+    const f = parts.shift();
+    if (!f) return;
+    try { const d = await data(f, 4); PART.put(f.name, d); }
+    catch (e) { if (f.bad = (f.bad || 0) + 1, f.bad > 40) { missed++; console.error(e); return; } parts.push(f); await wait(3000); return part(); }
+    await wait(30); // по одной за раз, чтобы игра не дёргалась
+  };
+  for (const f of G.parts) jobs.push(part);
   // только скачать: распакует их игра, когда понадобятся, чтобы зря не занимать память
   if (box) for (const f of G.late) jobs.push(async () => { if (!window[f.name] && !await box.match(full(open(f.path)))) await take(f.path, 4); });
   for (const h of sharp.values()) if (!h.url) jobs.push(async () => { if (!h.url) ready(h, await take(h.path, 4)); });
   const texJobs = jobs.length;
+
   if (box) {
     let have = new Set();
     try { have = new Set((await box.keys()).map(r => r.url)); } catch (e) {}
@@ -292,8 +303,8 @@
   note.id = 'lateTxt';
   note.style.cssText = 'position:fixed;left:0;right:0;bottom:max(6px,env(safe-area-inset-bottom));text-align:center;font:13px Rubik,sans-serif;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none';
   if (jobs.length) $('menu').append(note);
-  let at = 0, done = 0, missed = 0;
-  const tell = () => { note.textContent = 'Играть уже можно. Догружаем ' + (done < texJobs ? 'чёткие картинки' : 'голоса') + ': ' + Math.floor(done / jobs.length * 100) + '%'; };
+  let at = 0, done = 0;
+  const tell = () => { note.textContent = 'Играть уже можно. Догружаем ' + (done < G.parts.length ? 'людей и машины' : done < texJobs ? 'чёткие картинки' : 'голоса') + ': ' + Math.floor(done / jobs.length * 100) + '%'; };
   const quiet = async () => {
     while (at < jobs.length) {
       const job = jobs[at++];
@@ -307,7 +318,7 @@
   note.remove();
   // старые версии файлов больше не нужны
   if (box && !missed) try {
-    const need = new Set([G.list, ...code.map(f => f.path), ...G.start.map(f => open(f.path)), ...G.late.flatMap(f => [f.path, open(f.path)]), ...Object.values(list.tx), ...list.order.map(voPath)].map(full));
+    const need = new Set([G.list, ...[...code, ...G.start, ...G.parts].map(f => open(f.path)), ...G.late.flatMap(f => [f.path, open(f.path)]), ...Object.values(list.tx), ...list.order.map(voPath)].map(full));
     for (const r of await box.keys()) if (!need.has(r.url)) await box.delete(r);
   } catch (e) {}
   window.GAME_ALL = missed ? 2 : 1;
